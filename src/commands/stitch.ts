@@ -10,6 +10,8 @@ import {
   targetDimensions,
 } from "../animatic.js";
 import type { Dimensions } from "../animatic.js";
+import { audioReleaseProblem, checkAudioSource } from "../audio-source.js";
+import type { AudioSourceCheck } from "../audio-source.js";
 import { cardLabel, cardVideoArgs, renderCardPng } from "../cards.js";
 import { VsError } from "../errors.js";
 import { assertFfmpeg, probeClip, runFfmpeg } from "../ffmpeg.js";
@@ -35,7 +37,11 @@ import type {
   ShotsFile,
   TitleCard,
 } from "../types.js";
-import { assertNewVideoOutput, nextRenderPath } from "../versions.js";
+import {
+  assertNewVideoOutput,
+  nextRenderPath,
+  tempAudioPath,
+} from "../versions.js";
 import { assertVisualApproval } from "../visual-review.js";
 import { resolveFilm } from "./context.js";
 import { emit, heading, line, note, ok, warn } from "./output.js";
@@ -65,6 +71,8 @@ export function filmFrame(file: ShotsFile): {
 }
 
 export interface StitchCommandOptions {
+  /** Render a final cut with temp or unrecorded audio, named -TEMP-AUDIO. */
+  allowTempAudio: boolean;
   draft: boolean;
   dryRun: boolean;
   font: string;
@@ -81,6 +89,68 @@ export interface StitchCommandOptions {
   sfxGain: number;
   muteClips: boolean;
   xfade: number;
+}
+
+interface CutAudio {
+  check: AudioSourceCheck;
+  gainDb: number;
+  role: "effects" | "music" | "narration";
+}
+
+/** Every audio file a cut mixes in, with what its source record says. */
+async function cutAudio(options: {
+  effects?: string;
+  effectsGain?: number;
+  music?: string;
+  musicGain: number;
+  narration?: string;
+  narrationGain: number;
+}): Promise<CutAudio[]> {
+  const inputs = [
+    { gainDb: options.musicGain, path: options.music, role: "music" },
+    {
+      gainDb: options.effectsGain ?? 0,
+      path: options.effects,
+      role: "effects",
+    },
+    {
+      gainDb: options.narrationGain,
+      path: options.narration,
+      role: "narration",
+    },
+  ] as const;
+  const audio: CutAudio[] = [];
+  for (const { gainDb, path, role } of inputs) {
+    if (path !== undefined) {
+      audio.push({
+        check: await checkAudioSource(resolve(path)),
+        gainDb,
+        role,
+      });
+    }
+  }
+  return audio;
+}
+
+/**
+ * The release gate: a final cut is the file that leaves the machine, so every
+ * audio input must say what it is. Returns the path the cut is written to,
+ * which carries -TEMP-AUDIO when the gate was waived.
+ */
+function releaseOutputPath(
+  outputPath: string,
+  audio: CutAudio[],
+  allowTempAudio: boolean
+): string {
+  const problem = audioReleaseProblem(audio.map((input) => input.check));
+  if (!problem) {
+    return outputPath;
+  }
+  if (!allowTempAudio) {
+    throw problem;
+  }
+  warn(`${problem.message}; rendering a -TEMP-AUDIO file, not a release`);
+  return tempAudioPath(outputPath);
 }
 
 async function assertSelectedApprovals(
@@ -516,10 +586,15 @@ export async function runStitch(
   const manifest = await loadManifest(shotsFilePath, pass);
   await assertSelectedApprovals(shotsFilePath, file, manifest, pass);
 
-  const outputPath = resolveOutput(
+  const audio = await cutAudio(options);
+  const requestedPath = resolveOutput(
     options.output,
     nextRenderPath(join(outputDir, "renders", "final"))
   );
+  const outputPath =
+    pass === "final"
+      ? releaseOutputPath(requestedPath, audio, options.allowTempAudio)
+      : requestedPath;
 
   const { clipPaths, probes, reference } = await resolveClips(
     file.shots,

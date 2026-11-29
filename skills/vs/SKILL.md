@@ -30,6 +30,8 @@ spend, and `--dry-run` costs nothing.
 | `vs stills <stills-file>`      | Generate reference stills into `stills/`                                |
 | `vs generate <shots-file>`     | Submit, poll, download immutable clips to `output/clips/<shot>/vNNN.mp4` |
 | `vs score <prompt>`            | Lyria 3 Pro instrumental bed → `score-vNNN.mp3` at the film root        |
+| `vs audio record <file> --kind <kind>` | Write `<file>.source.json`: licensed, owned or temp  |
+| `vs audio check <files...>`    | Fail unless every file is recorded, unchanged and not temp              |
 | `vs narrate <lines.tsv>`       | Gemini TTS per-line VO → `line-NN.mp3` (`NN\\ttext` TSV)                |
 | `vs narrate assemble <shots>`  | Place lines on the stitch timeline → `narration.mp3`. `--xfade` must match stitch |
 | `vs status [shots-file-or-task-id]` | Show the manifest, or fetch one task from the API                  |

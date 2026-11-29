@@ -22,6 +22,12 @@ export function clipRevisionPath(
   return safeJoin(outputDir, join("clips", shotId, `${label}.mp4`));
 }
 
+/** `v003.mp4` → `v003-TEMP-AUDIO.mp4`: a render that must not be released. */
+export function tempAudioPath(renderPath: string): string {
+  const extension = extname(renderPath);
+  return `${renderPath.slice(0, renderPath.length - extension.length)}-TEMP-AUDIO${extension}`;
+}
+
 /**
  * Allocate a new local render path. Explicit --output values bypass this:
  * naming a file is an explicit request, while defaults are always immutable.
@@ -29,7 +35,8 @@ export function clipRevisionPath(
 export function nextRenderPath(directory: string, extension = ".mp4"): string {
   for (let version = 1; ; version += 1) {
     const candidate = join(directory, `${versionLabel(version)}${extension}`);
-    if (!existsSync(candidate)) {
+    // A temp-audio render takes its version number too, so vNNN names one cut.
+    if (!(existsSync(candidate) || existsSync(tempAudioPath(candidate)))) {
       return candidate;
     }
   }

@@ -60,7 +60,7 @@ vs download films/<slug>/shots.json
 
 Per-shot prompts only ask for SFX and ambience. Score and voiceover are mixed at stitch time:
 
-1. `vs score` → `score-vNNN.mp3`
+1. `vs score` → `score-vNNN.mp3` (with its `.source.json`; run `vs audio record <file> --kind <kind>` for imported audio and assembled narration, or the final stitch refuses it)
 2. `vs narrate` from `lines.tsv` → `line-NN.mp3`
 3. `vs narrate assemble --xfade …` → `narration.mp3`
 4. `vs stitch --xfade … --music … --narration …`

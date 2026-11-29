@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
+import { audioSourcePath, writeAudioWithSource } from "../audio-source.js";
 import type { GeminiClient } from "../gemini.js";
 import { resolveOutput } from "../paths.js";
 import {
@@ -96,12 +97,24 @@ export async function runScore(
   if (writePath !== outputPath) {
     assertNewVideoOutput(writePath);
   }
-  await writeFile(writePath, Buffer.from(audio.data, "base64"));
-
-  emit({ model: plan.model, output: writePath, status: "ok" }, () => {
-    ok(`score → ${writePath}`);
-    note(
-      `mix with: vs stitch <shots.json> --music ${writePath} --narration narration.mp3`
-    );
+  await writeAudioWithSource(writePath, Buffer.from(audio.data, "base64"), {
+    kind: "generated",
+    model: plan.model,
+    prompt: plan.prompt,
   });
+
+  emit(
+    {
+      model: plan.model,
+      output: writePath,
+      source: audioSourcePath(writePath),
+      status: "ok",
+    },
+    () => {
+      ok(`score → ${writePath}`);
+      note(
+        `mix with: vs stitch <shots.json> --music ${writePath} --narration narration.mp3`
+      );
+    }
+  );
 }

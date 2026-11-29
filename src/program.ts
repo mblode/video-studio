@@ -1,6 +1,7 @@
 import { Command, InvalidArgumentError } from "commander";
 
 import { runAnimatic } from "./commands/animatic.js";
+import { runAudioCheck, runAudioRecord } from "./commands/audio.js";
 import { runCastSync } from "./commands/cast.js";
 import { packageInfo } from "./commands/context.js";
 import { runDoctor } from "./commands/doctor.js";
@@ -358,9 +359,15 @@ export function buildProgram(): Command {
       "always-a-reel: fill missing final clips with the draft clip, else a held still",
       false
     )
+    .option(
+      "--allow-temp-audio",
+      "render a final cut whose audio is temp or has no source record; the file is named vNNN-TEMP-AUDIO.mp4",
+      false
+    )
     .option("--dry-run", "print ffmpeg commands without running them", false)
     .action(async (shotsFile: string, options) => {
       await runStitch(shotsFile, {
+        allowTempAudio: options.allowTempAudio,
         draft: options.draft,
         dryRun: options.dryRun,
         effects: options.effects,
@@ -579,6 +586,45 @@ export function buildProgram(): Command {
         prompt,
         shots: options.shots,
       });
+    });
+
+  const audio = program
+    .command("audio")
+    .description(
+      "Audio source records: say what a music, effects or narration file is, and check it may be released"
+    );
+
+  audio
+    .command("record")
+    .description("Write <file>.source.json for licensed, owned or temp audio")
+    .argument("<file>", "audio file to record")
+    .requiredOption(
+      "--kind <kind>",
+      "licensed, owned, or temp (a cutting reference that must never ship)"
+    )
+    .option("--title <text>", "what the track is called")
+    .option("--licensor <name>", "licensed: who granted the licence")
+    .option(
+      "--licence <text>",
+      "licensed: the licence or terms it is used under"
+    )
+    .option("--proof <where>", "licensed: where the proof lives")
+    .option(
+      "--note <text>",
+      "what the file is and where it came from (required for owned and temp)"
+    )
+    .action(async (file: string, options) => {
+      await runAudioRecord(file, options);
+    });
+
+  audio
+    .command("check")
+    .description(
+      "Exit non-zero unless every file has a source record that matches its bytes and is not temp"
+    )
+    .argument("<files...>", "audio files headed for a release")
+    .action(async (files: string[]) => {
+      await runAudioCheck(files);
     });
 
   const narrate = program

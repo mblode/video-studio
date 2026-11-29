@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
+import { recordAudioSource } from "../audio-source.js";
 import { loadEnv } from "../env.js";
 import { VsError } from "../errors.js";
 import { isComplete, loadManifest } from "../manifest.js";
@@ -271,7 +272,13 @@ export async function runNarrate(
 
     await mkdir(dirname(outPath), { recursive: true });
     const client = injected.client ?? createTtsClient(options.model);
-    await writeSpeech(outPath, await client.textToSpeech(request), request);
+    const audio = await client.textToSpeech(request);
+    await writeSpeech(outPath, audio, request);
+    await recordAudioSource(outPath, audio, {
+      kind: "generated",
+      model: request.model,
+      prompt: request.text,
+    });
     emit({ output: outPath, status: "ok", textFile: resolvedText }, () => {
       ok(`scratch VO → ${outPath}`);
     });

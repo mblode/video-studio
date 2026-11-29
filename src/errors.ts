@@ -5,6 +5,10 @@
 const VS_ERROR_CODES = [
   /** The target already exists and no --force was given. */
   "already_exists",
+  /** Audio headed for a release is recorded as temp (a cutting reference). */
+  "audio_temp",
+  /** Audio headed for a release has no source record, or changed since it was recorded. */
+  "audio_unrecorded",
   /** The estimated spend for a run exceeds the --max-cost ceiling. */
   "cost_ceiling",
   /** A remote fetch of a generated asset failed. */
