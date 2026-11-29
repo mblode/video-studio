@@ -12,6 +12,8 @@ import { assertInteractive } from "./context.js";
 import { ok, warn } from "./output.js";
 
 export interface InitOptions {
+  plannedDuration?: number;
+  narrated?: boolean;
   duration?: number;
   force: boolean;
   /** Shared style/continuity block prepended to every shot prompt. */
@@ -31,10 +33,16 @@ interface FilmConfigInput {
 const [DEFAULT_RATIO] = ASPECT_RATIOS;
 
 /**
- * Every file `vs init` writes. The guard, the writes, and the done message all
- * read this list, so adding a fourth file cannot leave it unguarded.
+ * Files replaced when the operator explicitly re-scaffolds with --force.
  */
 const SCAFFOLDED_FILES = ["shots.json", "stills.json", "README.md"] as const;
+
+const REGISTERS = {
+  "AUDIO.md":
+    "# Audio register\n\n| File or cut | Source and owner | Terms and proof | Cleared for release? |\n| --- | --- | --- | --- |\n",
+  "LESSONS.md":
+    "# Screening lessons\n\n| What we believed | What we showed (cut or evidence) | Verdict | Note behind the note | Fix | Lesson and cost |\n| --- | --- | --- | --- | --- | --- |\n",
+};
 
 const PREAMBLE_PLACEHOLDER =
   "Consistent look across the film: describe the palette, lighting, film stock, and character continuity here once. Realtime speed, lively, not slow motion.";
@@ -111,7 +119,10 @@ async function collectConfig(
   };
 }
 
-function shotsTemplate(config: FilmConfigInput): unknown {
+function shotsTemplate(
+  config: FilmConfigInput,
+  requireStoryLock: boolean
+): unknown {
   return {
     cards: [{ after: "start", duration: 3, text: config.title }],
     film: {
@@ -124,6 +135,7 @@ function shotsTemplate(config: FilmConfigInput): unknown {
         resolution: "720p",
       },
       ...(config.preamble ? { promptPreamble: config.preamble } : {}),
+      ...(requireStoryLock ? { requireStoryLock } : {}),
       title: config.title,
     },
     shots: [
@@ -189,6 +201,8 @@ pipeline from the repo root:
 vs doctor                          # confirm setup before any paid call
 vs stills ${slug}/stills.json      # 1. generate reference stills (Nano Banana)
 vs animatic ${slug}/shots.json     # 2. story reel from the stills, $0 of video
+# Watch the numbered reel. If film.requireStoryLock is true, record the verdict
+# with vs screen before generating finals; use --help for its required flags.
 vs generate ${slug}/shots.json     # 3. submit, poll, download clips (Seedance)
 vs score "…instrumental bed…" --shots ${slug}/shots.json
 vs narrate ${slug}/narration/lines.tsv
@@ -251,10 +265,19 @@ export async function runInit(
   await mkdir(filmDir, { recursive: true });
   await writeFile(
     shotsPath,
-    `${JSON.stringify(shotsTemplate(config), null, 2)}\n`
+    `${JSON.stringify(shotsTemplate(config, Boolean(options.narrated) || (options.plannedDuration ?? 0) > 60), null, 2)}\n`
   );
   await writeFile(stillsPath, `${JSON.stringify(stillsTemplate(), null, 2)}\n`);
   await writeFile(join(filmDir, "README.md"), readmeTemplate(config, dir));
+  for (const [name, template] of Object.entries(REGISTERS)) {
+    try {
+      await writeFile(join(filmDir, name), template, { flag: "wx" });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
+        throw error;
+      }
+    }
+  }
 
   // Guarantee the template never drifts out of schema or past the linter.
   const scaffolded = await loadShotsFile(shotsPath);
@@ -263,7 +286,7 @@ export async function runInit(
     warn(warning);
   }
 
-  const done = `scaffolded ${dir} (${SCAFFOLDED_FILES.join(", ")})`;
+  const done = `scaffolded ${dir} (${[...SCAFFOLDED_FILES, ...Object.keys(REGISTERS)].join(", ")})`;
   if (options.yes) {
     ok(done);
   } else {

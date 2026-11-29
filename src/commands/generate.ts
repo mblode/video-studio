@@ -36,6 +36,7 @@ import {
 import type { PayloadOverrides } from "../payload.js";
 import { lintShotsFile } from "../shots.js";
 import type { VideoModelV4 } from "../spec/video-model.js";
+import { assertStoryLocked } from "../story-lock.js";
 import { DRAFT_RESOLUTION } from "../types.js";
 import type {
   ArkTask,
@@ -685,6 +686,9 @@ export async function runGenerate(
 
   if (options.dryRun) {
     assertShotsCapable(shots, file, overrides);
+    if (pass === "final" && file.film.requireStoryLock) {
+      await assertStoryLocked(file, shotsDir);
+    }
     // The ceiling is checked here too, so `--dry-run --max-cost` is a free
     // preflight: the exit code answers "would this run stay under budget?".
     warnUnpricedInput(shots);
@@ -705,6 +709,9 @@ export async function runGenerate(
   // Taken after the dry-run return, which writes nothing, and BEFORE the load:
   // the race is two processes each saving a copy loaded before the other's write.
   await withManifestLock(shotsFilePath, pass, "generate", async () => {
+    if (pass === "final" && file.film.requireStoryLock) {
+      await assertStoryLocked(file, shotsDir);
+    }
     const manifest = await loadManifest(shotsFilePath, pass);
     const pending = selectPendingShots(
       shots,

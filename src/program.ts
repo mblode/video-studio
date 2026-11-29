@@ -12,6 +12,7 @@ import { runNarrate, runNarrateAssemble } from "./commands/narrate.js";
 import { setJsonMode, setVerbose } from "./commands/output.js";
 import { runReview } from "./commands/review.js";
 import { runScore } from "./commands/score.js";
+import { runScreen } from "./commands/screen.js";
 import { runShare } from "./commands/share.js";
 import { runStatus } from "./commands/status.js";
 import { runStills } from "./commands/stills.js";
@@ -112,6 +113,12 @@ export function buildProgram(): Command {
     .option("--title <title>", "film title (skips the prompt)")
     .option("--ratio <ratio>", "default aspect ratio")
     .option(
+      "--planned-duration <seconds>",
+      "planned total runtime (over 60s enables story lock)",
+      numberArgument("--planned-duration", { min: 0 })
+    )
+    .option("--narrated", "plan for narration (enables story lock)")
+    .option(
       "--duration <seconds>",
       "default shot duration",
       numberArgument("--duration", { integer: true })
@@ -126,6 +133,8 @@ export function buildProgram(): Command {
       await runInit(dir, {
         duration: options.duration ? Number(options.duration) : undefined,
         force: options.force,
+        narrated: options.narrated,
+        plannedDuration: options.plannedDuration,
         preamble: options.preamble,
         ratio: options.ratio,
         title: options.title,
@@ -495,10 +504,12 @@ export function buildProgram(): Command {
     )
     .option("--font <family>", "font family for slates/cards", DEFAULT_FONT)
     .option("--why <text>", "why this reel was cut, written to vNNN.cut.json")
+    .option("--burn-beats", "show each beat over its still")
     .option("--draft", "write into the draft output dir (output-draft/)", false)
     .option("--dry-run", "print ffmpeg commands without running them", false)
     .action(async (shotsFile: string, options) => {
       await runAnimatic(shotsFile, {
+        burnBeats: options.burnBeats,
         draft: options.draft,
         dryRun: options.dryRun,
         font: options.font,
@@ -508,6 +519,34 @@ export function buildProgram(): Command {
         narrationGain: Number(options.narrationGain),
         output: options.output,
         why: options.why,
+      });
+    });
+
+  program
+    .command("screen")
+    .description("Record the verdict after watching a numbered story reel")
+    .argument("<shots-file>", "path to shots.json")
+    .requiredOption(
+      "--animatic <n>",
+      "animatic version watched",
+      versionArgument
+    )
+    .requiredOption("--viewer <names...>", "names of the people who watched")
+    .requiredOption("--verdict <verdict>", "locked or rework")
+    .requiredOption("--note <text>", "what worked or did not, and why")
+    .option(
+      "--note-behind <text>",
+      "the underlying story issue behind the viewer's note"
+    )
+    .option("--draft", "screen a reel from the draft output directory")
+    .action(async (shotsFile: string, options) => {
+      await runScreen(shotsFile, {
+        animatic: options.animatic,
+        draft: options.draft,
+        note: options.note,
+        noteBehind: options.noteBehind,
+        verdict: options.verdict,
+        viewers: options.viewer,
       });
     });
 

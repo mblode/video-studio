@@ -38,6 +38,7 @@ spend, and `--dry-run` costs nothing.
 | `vs use <shots-file> <shot> <version>` | Select or roll back a downloaded clip revision                |
 | `vs download [shots-file]`     | Fetch succeeded clips not yet on disk                                   |
 | `vs animatic <shots-file>`     | Story reel cut from the stills. $0 of video                             |
+| `vs screen <shots-file>`       | Record viewers, verdict and note for a watched, numbered story reel     |
 | `vs review <shots-file>`       | Frame contact sheet plus delivered-vs-requested flags                   |
 | `vs stitch <shots-file>`       | Assemble a cut; pass `--why <text>` for a noninteractive final                            |
 | `vs upscale <shots-file>`      | Lanczos-upscale final clips for delivery. Free                          |

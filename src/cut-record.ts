@@ -39,6 +39,7 @@ const cutSchema = z.object({
   schemaVersion: z.literal(1),
   shots: z.array(shotSchema),
   shotsFileSha256: z.string(),
+  storySha256: z.string().optional(),
   why: z.string().optional(),
 });
 
@@ -56,7 +57,7 @@ export interface CutSummary {
   why?: string;
 }
 
-async function sha256(path: string): Promise<string> {
+export async function sha256(path: string): Promise<string> {
   const hash = createHash("sha256");
   for await (const chunk of createReadStream(path)) {
     hash.update(chunk);
@@ -78,6 +79,7 @@ export async function prepareCutRecord(
     shots: CutShotSource[];
     shotsFile: string;
     shotsFileSha256: string;
+    storySha256?: string;
     why?: string;
   }
 ): Promise<() => Promise<string>> {
@@ -107,6 +109,7 @@ export async function prepareCutRecord(
     pass: input.pass,
     shots,
     shotsFileSha256: input.shotsFileSha256,
+    storySha256: input.storySha256,
     why: input.why?.trim() || undefined,
   };
   return async () => {

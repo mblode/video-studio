@@ -178,6 +178,8 @@ That is `examples/shots-2-5.json`, trimmed. Copy from the file, not from here.
 `transition` (0.05 to 2, the crossfade **into** this shot). Omit it and use
 `--xfade 0` on stitch/assemble for a true hard cut; 0.05 is the minimum ffmpeg
 fade, not a cut.
+
+Optional `beat` names what changes on screen, shown below the id on a slate or over a still with `vs animatic --burn-beats`. Optional `film.requireStoryLock: true` requires a locked screening for the current ids, order, beats, timing, cards and overlays before generating finals. Drafts remain available; changing only prompt wording keeps the lock.
 Downloaded takes default to `output/clips/<id>/vNNN.mp4`. A custom `output`
 value is preserved inside that shot's numbered revision directory.
 

@@ -9,7 +9,7 @@ description: Every vs command and the flags that matter across the pipeline.
 
 | Command | What it does |
 | --- | --- |
-| `vs init <dir>` | Scaffold a film (`shots.json`, `stills.json`, README) |
+| `vs init <dir>` | Scaffold a film and seed blank `AUDIO.md` and `LESSONS.md` registers; existing registers survive `--force` |
 | `vs doctor [task-id]` | Check Node, `.env`, keys, ffmpeg, card tools |
 | `vs cast sync <shots-file>` | Expand `characters.json` into cast blocks and sheet references |
 | `vs stills <stills-file>` | Generate reference stills into `stills/` |
@@ -23,12 +23,23 @@ description: Every vs command and the flags that matter across the pipeline.
 | `vs use <shots> <shot> <version>` | Select or roll back a clip revision |
 | `vs download [shots-file]` | Fetch succeeded clips not yet on disk |
 | `vs animatic <shots-file>` | Story reel from stills — $0 of video |
+| `vs screen <shots-file>` | Record who watched a numbered animatic and whether its story is locked |
 | `vs review <shots-file>` | Frame contact sheet plus delivery flags |
 | `vs stitch <shots-file>` | Assemble clips and title cards |
 | `vs upscale <shots-file>` | Lanczos-upscale finals for delivery (free) |
 | `vs share <video>` | Two-pass compress under a size ceiling |
 
 ## Cross-cutting flags
+
+For a new film, pass `vs init <dir> --planned-duration 90` or `vs init <dir> --narrated` to enable story lock. The duration hint is total runtime, not the per-shot `--duration`. Set `film.requireStoryLock` to false to turn it off; existing films do not opt in automatically.
+
+Write a short `beat` per shot. A slate shows it below the shot id; `vs animatic <shots-file> --burn-beats` also captions stills. Watch the numbered output before recording a screening:
+
+```bash
+vs screen shots.json --animatic 1 --viewer Alex Jo --verdict rework --note "The turn reads like an accident." --note-behind "We never see the choice."
+```
+
+Use `--draft` on screen for a draft-directory reel. The receipt in `screenings.json` uses the story and media hashes saved beside the rendered MP4, not today's shot list. A custom-named output is not a numbered screening reel. For gated finals, the latest verdict for the current story must be `locked`; a later `rework` revokes it.
 
 | Flag | Use |
 | --- | --- |

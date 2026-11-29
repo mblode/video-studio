@@ -44,6 +44,7 @@ const VS_ERROR_CODES = [
   "render_failed",
   /** Clips cannot be concatenated because their streams differ. */
   "stream_mismatch",
+  "story_unlocked",
   /** A generation task ended in a non-succeeded state. */
   "task_failed",
   /**

@@ -10,6 +10,8 @@ regenerated three times.
 
 ## The ladder
 
+On a film with `film.requireStoryLock`, preflight with `vs generate <shots-file> --draft --dry-run`. Watch the numbered animatic, then use `vs screen <shots-file> --animatic 1 --viewer Alex --verdict locked --note "The choice now reads clearly."` if it works. Use `rework` otherwise. Final dry runs enforce the same lock as paid submissions.
+
 | Rung | Command                        | Costs      | Locks             |
 | ---- | ------------------------------ | ---------- | ----------------- |
 | 0    | `generate --dry-run`           | $0         | Schema and lint   |

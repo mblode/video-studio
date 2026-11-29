@@ -212,6 +212,7 @@ const referenceSchema = z
 
 const shotSchema = z
   .strictObject({
+    beat: z.string().trim().min(1).optional(),
     cameraFixed: z.boolean().optional(),
     // Authored input to `vs cast sync`; `castPrompt` is what it writes back.
     cast: z.array(z.string().min(1)).optional(),
@@ -410,6 +411,7 @@ const shotsFileSchema = z
       model: z.string().optional(),
       outputDir: z.string().optional(),
       promptPreamble: z.string().optional(),
+      requireStoryLock: z.boolean().optional(),
       requireVisualApproval: z.boolean().optional(),
       title: z.string().min(1),
     }),

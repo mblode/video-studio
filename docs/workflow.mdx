@@ -9,9 +9,11 @@ This is the operating guide for staging a film through `vs`. For the why behind 
 
 ```bash
 vs doctor
-vs generate films/<slug>/shots.json --dry-run
+vs generate films/<slug>/shots.json --draft --dry-run
 vs stills   films/<slug>/stills.json
 vs animatic films/<slug>/shots.json
+# Watch the reel. Record the viewers' actual verdict before generating finals.
+vs screen films/<slug>/shots.json --animatic 1 --viewer Alex --verdict locked --note "The turn reads clearly."
 vs generate films/<slug>/shots.json --draft
 vs review   films/<slug>/shots.json --draft
 vs generate films/<slug>/shots.json --max-cost 5

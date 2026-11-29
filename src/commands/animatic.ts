@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
@@ -24,17 +25,20 @@ import { resolveOutput } from "../paths.js";
 import type { Pass } from "../paths.js";
 import { lintShotsFile } from "../shots.js";
 import { buildStitchPlan, orderTimeline } from "../stitch.js";
-import type { TitleCard } from "../types.js";
+import { storyHash } from "../story-lock.js";
+import type { Overlay, TitleCard } from "../types.js";
 import {
   assertNewVideoOutput,
   cutRecordPath,
   nextCutPath,
 } from "../versions.js";
 import { resolveFilm } from "./context.js";
+import { withManifestLock } from "./lock.js";
 import { emit, heading, line, note, ok, warn } from "./output.js";
 import { cardImagePath, filmFrame } from "./stitch.js";
 
 export interface AnimaticOptions {
+  burnBeats?: boolean;
   draft: boolean;
   dryRun: boolean;
   font: string;
@@ -47,7 +51,7 @@ export interface AnimaticOptions {
   why?: string;
 }
 
-export async function runAnimatic(
+async function renderAnimatic(
   shotsFilePath: string,
   options: AnimaticOptions
 ): Promise<void> {
@@ -80,6 +84,7 @@ export async function runAnimatic(
     source?: CutShotSource;
   })[] = [];
   let lastStill: string | null = null;
+  const overlays: Overlay[] = [...(file.overlays ?? [])];
 
   for (const [index, item] of timeline.entries()) {
     const seg = join(workDir, `seg-${index + 1}.mp4`);
@@ -108,9 +113,20 @@ export async function runAnimatic(
     }
     const { shot } = item;
     const duration = shotDuration(shot, defaultDuration);
-    const still: string | null = pickShotStill(shot, shotsDir) ?? lastStill;
+    const source = pickShotStill(shot, shotsDir);
+    const still: string | null =
+      source && existsSync(source) ? source : lastStill;
     if (still) {
       lastStill = still;
+      if (options.burnBeats && shot.beat) {
+        overlays.push({
+          band: "#000000",
+          fontSize: 42,
+          on: shot.id,
+          text: shot.beat,
+          y: 0.82,
+        });
+      }
       segmentJobs.push({
         args: stillSegmentArgs(still, duration, dim, ANIMATIC_FPS, seg),
         clip: { duration, path: seg, transition: 0 },
@@ -126,7 +142,14 @@ export async function runAnimatic(
         clip: { duration, path: seg, transition: 0 },
         description: `${shot.id} (slate)`,
         id: shot.id,
-        slate: { card: { after: "", text: shot.id }, png },
+        slate: {
+          card: {
+            after: "",
+            fontSize: shot.beat ? 38 : undefined,
+            text: [shot.id, shot.beat].filter(Boolean).join("\n"),
+          },
+          png,
+        },
         source: { id: shot.id, source: "slate" },
         trim: shot.trim,
       });
@@ -140,7 +163,7 @@ export async function runAnimatic(
   const decorated = decorateTimeline(segmentJobs, {
     font: options.font,
     frame: frameSpec,
-    overlays: file.overlays,
+    overlays,
     workDir: decorateDir,
   });
   const concatListPath = join(workDir, "animatic-list.txt");
@@ -179,12 +202,17 @@ export async function runAnimatic(
   const audio = await checkAudioInputs(options);
   const writeRecord = await prepareCutRecord(outputPath, {
     audio,
-    flags: { draft: options.draft, font: options.font },
+    flags: {
+      burnBeats: Boolean(options.burnBeats),
+      draft: options.draft,
+      font: options.font,
+    },
     kind: "animatic",
     pass,
     shots: segmentJobs.flatMap((job) => (job.source ? [job.source] : [])),
     shotsFile: shotsFilePath,
     shotsFileSha256,
+    storySha256: storyHash(file),
     why: options.why,
   });
   await mkdir(workDir, { recursive: true });
@@ -214,4 +242,19 @@ export async function runAnimatic(
   emit({ cutRecord, outputPath, segments: segmentJobs.length }, () => {
     ok(outputPath);
   });
+}
+
+export function runAnimatic(
+  shotsFilePath: string,
+  options: AnimaticOptions
+): Promise<void> {
+  const render = () => renderAnimatic(shotsFilePath, options);
+  return options.dryRun
+    ? render()
+    : withManifestLock(
+        shotsFilePath,
+        options.draft ? "draft" : "final",
+        "animatic",
+        render
+      );
 }

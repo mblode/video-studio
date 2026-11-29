@@ -154,6 +154,7 @@ export interface ShotReference {
 }
 
 export interface Shot {
+  beat?: string;
   id: string;
   prompt: string;
   duration?: number;
@@ -238,6 +239,7 @@ export interface FilmDefaults {
 }
 
 interface FilmConfig {
+  requireStoryLock?: boolean;
   title: string;
   /** Require explicit, hash-bound visual approval before selecting or stitching media. */
   requireVisualApproval?: boolean;
