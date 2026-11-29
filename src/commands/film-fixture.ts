@@ -105,6 +105,7 @@ export function stitchOptions(
     muteClips: false,
     narrationGain: 0,
     sfxGain: 0,
+    why: "Compare the selected takes.",
     xfade: 0,
     ...overrides,
   };

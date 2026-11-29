@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 
 import { z } from "zod";
 
@@ -156,4 +157,45 @@ export function audioReleaseProblem(
       }
     );
   }
+}
+
+export interface AudioInput {
+  check: AudioSourceCheck;
+  gainDb: number;
+  role: "effects" | "music" | "narration";
+}
+
+/** Every audio file a cut mixes in, with what its source record says. */
+export async function checkAudioInputs(options: {
+  effects?: string;
+  effectsGain?: number;
+  music?: string;
+  musicGain: number;
+  narration?: string;
+  narrationGain: number;
+}): Promise<AudioInput[]> {
+  const inputs = [
+    { gainDb: options.musicGain, path: options.music, role: "music" },
+    {
+      gainDb: options.effectsGain ?? 0,
+      path: options.effects,
+      role: "effects",
+    },
+    {
+      gainDb: options.narrationGain,
+      path: options.narration,
+      role: "narration",
+    },
+  ] as const;
+  const audio: AudioInput[] = [];
+  for (const { gainDb, path, role } of inputs) {
+    if (path !== undefined) {
+      audio.push({
+        check: await checkAudioSource(resolve(path)),
+        gainDb,
+        role,
+      });
+    }
+  }
+  return audio;
 }

@@ -35,6 +35,7 @@ vs narrate assemble films/<slug>/shots.json \
 # 4. Mix. --xfade must match assemble
 vs stitch films/<slug>/shots.json \
   --xfade 0.4 \
+  --why "Mix the score with the approved narration" \
   --music films/<slug>/score-v001.mp3 \
   --narration films/<slug>/narration.mp3
 ```

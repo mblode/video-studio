@@ -9,7 +9,10 @@ import {
   targetDimensions,
 } from "../animatic.js";
 import type { Dimensions } from "../animatic.js";
+import { checkAudioInputs } from "../audio-source.js";
 import { cardLabel, renderCardPng } from "../cards.js";
+import { prepareCutRecord } from "../cut-record.js";
+import type { CutShotSource } from "../cut-record.js";
 import { assertFfmpeg, runFfmpeg } from "../ffmpeg.js";
 import {
   decorateTimeline,
@@ -22,7 +25,11 @@ import type { Pass } from "../paths.js";
 import { lintShotsFile } from "../shots.js";
 import { buildStitchPlan, orderTimeline } from "../stitch.js";
 import type { TitleCard } from "../types.js";
-import { assertNewVideoOutput, nextRenderPath } from "../versions.js";
+import {
+  assertNewVideoOutput,
+  cutRecordPath,
+  nextCutPath,
+} from "../versions.js";
 import { resolveFilm } from "./context.js";
 import { emit, heading, line, note, ok, warn } from "./output.js";
 import { cardImagePath, filmFrame } from "./stitch.js";
@@ -36,6 +43,8 @@ export interface AnimaticOptions {
   narration?: string;
   narrationGain: number;
   output?: string;
+  /** Why this reel was cut; kept in its cut record. */
+  why?: string;
 }
 
 export async function runAnimatic(
@@ -44,9 +53,12 @@ export async function runAnimatic(
 ): Promise<void> {
   await assertFfmpeg();
   const pass: Pass = options.draft ? "draft" : "final";
-  const { file, outputDir, shotsDir } = await resolveFilm(shotsFilePath, {
-    pass,
-  });
+  const { file, outputDir, shotsDir, shotsFileSha256 } = await resolveFilm(
+    shotsFilePath,
+    {
+      pass,
+    }
+  );
   for (const warning of lintShotsFile(file)) {
     warn(warning);
   }
@@ -56,7 +68,7 @@ export async function runAnimatic(
   const workDir = join(outputDir, "animatic");
   const outputPath = resolveOutput(
     options.output,
-    nextRenderPath(join(outputDir, "animatics"))
+    nextCutPath(join(outputDir, "animatics"))
   );
 
   const timeline = orderTimeline(file.shots, file.cards ?? []);
@@ -65,6 +77,7 @@ export async function runAnimatic(
     args: string[];
     description: string;
     slate?: { card: TitleCard; imagePath?: string; png: string };
+    source?: CutShotSource;
   })[] = [];
   let lastStill: string | null = null;
 
@@ -103,6 +116,7 @@ export async function runAnimatic(
         clip: { duration, path: seg, transition: 0 },
         description: `${shot.id} (still)`,
         id: shot.id,
+        source: { id: shot.id, path: still, source: "still" },
         trim: shot.trim,
       });
     } else {
@@ -113,6 +127,7 @@ export async function runAnimatic(
         description: `${shot.id} (slate)`,
         id: shot.id,
         slate: { card: { after: "", text: shot.id }, png },
+        source: { id: shot.id, source: "slate" },
         trim: shot.trim,
       });
     }
@@ -160,7 +175,18 @@ export async function runAnimatic(
     return;
   }
 
-  assertNewVideoOutput(outputPath);
+  assertNewVideoOutput(outputPath, cutRecordPath(outputPath));
+  const audio = await checkAudioInputs(options);
+  const writeRecord = await prepareCutRecord(outputPath, {
+    audio,
+    flags: { draft: options.draft, font: options.font },
+    kind: "animatic",
+    pass,
+    shots: segmentJobs.flatMap((job) => (job.source ? [job.source] : [])),
+    shotsFile: shotsFilePath,
+    shotsFileSha256,
+    why: options.why,
+  });
   await mkdir(workDir, { recursive: true });
   await mkdir(dirname(outputPath), { recursive: true });
   for (const job of segmentJobs) {
@@ -184,7 +210,8 @@ export async function runAnimatic(
   for (const step of plan.steps) {
     await runFfmpeg(step.args);
   }
-  emit({ outputPath, segments: segmentJobs.length }, () => {
+  const cutRecord = await writeRecord();
+  emit({ cutRecord, outputPath, segments: segmentJobs.length }, () => {
     ok(outputPath);
   });
 }

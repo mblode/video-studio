@@ -23,7 +23,7 @@ import { createAiSdk } from "../providers/aisdk.js";
 import { createArk } from "../providers/ark.js";
 import { createMinimax } from "../providers/minimax.js";
 import { aisdkFactory, resolveModelId } from "../providers/registry.js";
-import { loadShotsFile, loadStillsFile } from "../shots.js";
+import { loadShotsSnapshot, loadStillsFile } from "../shots.js";
 import type { VideoModelV4 } from "../spec/video-model.js";
 import type { ShotsFile, StillsFile } from "../types.js";
 
@@ -177,6 +177,7 @@ export function assertInteractive(flag: string): void {
 }
 
 export interface FilmContext {
+  shotsFileSha256: string;
   file: ShotsFile;
   outputDir: string;
   shotsDir: string;
@@ -195,14 +196,14 @@ export async function resolveFilm(
   shotsFilePath: string,
   options: { output?: string; pass?: Pass } = {}
 ): Promise<FilmContext> {
-  const file = await loadShotsFile(shotsFilePath);
+  const { file, shotsFileSha256 } = await loadShotsSnapshot(shotsFilePath);
   const shotsDir = dirname(resolve(shotsFilePath));
   const suffix = passSuffix(options.pass ?? "final");
   const outputDir = resolveOutput(
     options.output,
     resolve(shotsDir, `${file.film.outputDir ?? "./output"}${suffix}`)
   );
-  return { file, outputDir, shotsDir };
+  return { file, outputDir, shotsDir, shotsFileSha256 };
 }
 
 export interface StillsContext {

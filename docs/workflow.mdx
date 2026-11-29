@@ -19,7 +19,7 @@ vs score    "instrumental bed prompt" --shots films/<slug>/shots.json
 vs narrate  films/<slug>/lines.tsv
 vs narrate  assemble films/<slug>/shots.json --xfade 0.4
 vs stitch   films/<slug>/shots.json --xfade 0.4 \
-  --music score-v001.mp3 --narration narration.mp3
+  --music score-v001.mp3 --narration narration.mp3 --why "Mix the recorded narration"
 ```
 
 Commands run as `vs` after `npm link`, or as `node dist/cli.js <cmd>` from the repo root. Run `npm run build` first if `dist/` is stale.

@@ -121,7 +121,7 @@ successfully, so a failed retake leaves the previous good take stitchable.
 Without `--force`, completed shots are skipped, so re-running a whole film after
 a partial failure only pays for what is missing.
 
-`vs status <shots-file>` shows the latest, selected, and available revisions.
+`vs status <shots-file>` shows the latest, selected, and available revisions, plus the recorded cuts. For a final stitch, pass `--why "Try the alternate opening"` or answer the terminal prompt. The sibling `*.cut.json` records the inputs used; if you set `--output` outside the standard render directories, read that record directly.
 Roll back without moving media:
 
 ```bash

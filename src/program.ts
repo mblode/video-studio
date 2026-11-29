@@ -360,6 +360,10 @@ export function buildProgram(): Command {
       false
     )
     .option(
+      "--why <text>",
+      "reason for this cut; required for a final stitch in JSON mode or without a terminal"
+    )
+    .option(
       "--allow-temp-audio",
       "render a final cut whose audio is temp or has no source record; the file is named vNNN-TEMP-AUDIO.mp4",
       false
@@ -382,6 +386,7 @@ export function buildProgram(): Command {
         narrationGain: Number(options.narrationGain),
         output: options.output,
         sfxGain: Number(options.sfxGain),
+        why: options.why,
         xfade: Number(options.xfade),
       });
     });
@@ -489,6 +494,7 @@ export function buildProgram(): Command {
       0
     )
     .option("--font <family>", "font family for slates/cards", DEFAULT_FONT)
+    .option("--why <text>", "why this reel was cut, written to vNNN.cut.json")
     .option("--draft", "write into the draft output dir (output-draft/)", false)
     .option("--dry-run", "print ffmpeg commands without running them", false)
     .action(async (shotsFile: string, options) => {
@@ -501,6 +507,7 @@ export function buildProgram(): Command {
         narration: options.narration,
         narrationGain: Number(options.narrationGain),
         output: options.output,
+        why: options.why,
       });
     });
 
