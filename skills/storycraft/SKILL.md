@@ -51,6 +51,7 @@ Design the ending before the middle. Stack the documents so each one commits som
 | The beat sheet: one row per generation (act or beat), pacing budget, audits      | `references/beat-sheet.md`       |
 | The screenplay: scene headings, action, V.O., Fountain format                    | `references/screenplay.md`       |
 | The shot list: per-shot timed segments, camera, staging as story                 | `references/shot-list.md`        |
+| A story-notes pass on the documents and reel (experiment, never a gate)          | `references/story-notes.md`      |
 
 ## Gotchas
 
