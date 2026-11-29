@@ -71,6 +71,7 @@ Common story failures, framed from Pixar's rules:
 | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `references/story-principles.md` | Any story question. Pixar's 22 rules, structure frameworks, character, theme, stakes, studio practice |
 | `references/theme-and-structure.md` | Deciding the theme, or a structure will not hold. Theme as an argument, the dialectic, why each beat happens, acts as arguments |
+| `references/tentpoles.md`        | A story is not working. Michael Arndt's six tentpoles, the Toy Story 3 mistake at each, a short-film reduction, when not to use it |
 | `references/treatment.md`        | Writing the treatment. Logline, throughline, final-image-first, voice                                 |
 | `references/style-bible.md`      | Writing the style bible. Block craft, palette as emotion, north stars, secrets as story devices       |
 | `references/beat-sheet.md`       | Writing the beat sheet. Structure to rows, pacing budget, the audit patterns                          |
