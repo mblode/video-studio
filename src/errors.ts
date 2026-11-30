@@ -44,6 +44,7 @@ const VS_ERROR_CODES = [
   "render_failed",
   /** Clips cannot be concatenated because their streams differ. */
   "stream_mismatch",
+  /** The film requires a locked story and the current one has no locked screening. */
   "story_unlocked",
   /** A generation task ended in a non-succeeded state. */
   "task_failed",
