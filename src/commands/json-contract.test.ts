@@ -178,13 +178,13 @@ describe("--json payload contract", () => {
     process.exitCode = undefined;
   });
 
-  it("vs status emits { entries, pass, shotsFile } for a film with no manifest", async () => {
+  it("vs status emits { cuts, entries, pass, shotsFile } for a film with no manifest", async () => {
     const shotsFile = await writeFilm();
     const payload = await payloadOf(() =>
       runStatus(shotsFile, { draft: false, refresh: false, shots: shotsFile })
     );
 
-    expect(keys(payload)).toEqual(["entries", "pass", "shotsFile"]);
+    expect(keys(payload)).toEqual(["cuts", "entries", "pass", "shotsFile"]);
     expect(payload.entries).toEqual([]);
   });
 
@@ -194,7 +194,7 @@ describe("--json payload contract", () => {
       runStatus(shotsFile, { draft: false, refresh: false, shots: shotsFile })
     );
 
-    expect(keys(payload)).toEqual(["entries", "pass", "shotsFile"]);
+    expect(keys(payload)).toEqual(["cuts", "entries", "pass", "shotsFile"]);
     const row = (payload.entries as Payload[])[0] as Payload;
     expect(keys(row)).toEqual([
       "attempts",

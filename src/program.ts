@@ -1,6 +1,7 @@
 import { Command, InvalidArgumentError } from "commander";
 
 import { runAnimatic } from "./commands/animatic.js";
+import { runAudioCheck, runAudioRecord } from "./commands/audio.js";
 import { runCastSync } from "./commands/cast.js";
 import { packageInfo } from "./commands/context.js";
 import { runDoctor } from "./commands/doctor.js";
@@ -11,6 +12,7 @@ import { runNarrate, runNarrateAssemble } from "./commands/narrate.js";
 import { setJsonMode, setVerbose } from "./commands/output.js";
 import { runReview } from "./commands/review.js";
 import { runScore } from "./commands/score.js";
+import { runScreen } from "./commands/screen.js";
 import { runShare } from "./commands/share.js";
 import { runStatus } from "./commands/status.js";
 import { runStills } from "./commands/stills.js";
@@ -111,6 +113,12 @@ export function buildProgram(): Command {
     .option("--title <title>", "film title (skips the prompt)")
     .option("--ratio <ratio>", "default aspect ratio")
     .option(
+      "--planned-duration <seconds>",
+      "planned total runtime (over 60s enables story lock)",
+      numberArgument("--planned-duration", { min: 0 })
+    )
+    .option("--narrated", "plan for narration (enables story lock)")
+    .option(
       "--duration <seconds>",
       "default shot duration",
       numberArgument("--duration", { integer: true })
@@ -125,6 +133,8 @@ export function buildProgram(): Command {
       await runInit(dir, {
         duration: options.duration ? Number(options.duration) : undefined,
         force: options.force,
+        narrated: options.narrated,
+        plannedDuration: options.plannedDuration,
         preamble: options.preamble,
         ratio: options.ratio,
         title: options.title,
@@ -358,9 +368,19 @@ export function buildProgram(): Command {
       "always-a-reel: fill missing final clips with the draft clip, else a held still",
       false
     )
+    .option(
+      "--why <text>",
+      "reason for this cut; required for a final stitch in JSON mode or without a terminal"
+    )
+    .option(
+      "--allow-temp-audio",
+      "render a final cut whose audio is temp or has no source record; the file is named vNNN-TEMP-AUDIO.mp4",
+      false
+    )
     .option("--dry-run", "print ffmpeg commands without running them", false)
     .action(async (shotsFile: string, options) => {
       await runStitch(shotsFile, {
+        allowTempAudio: options.allowTempAudio,
         draft: options.draft,
         dryRun: options.dryRun,
         effects: options.effects,
@@ -375,6 +395,7 @@ export function buildProgram(): Command {
         narrationGain: Number(options.narrationGain),
         output: options.output,
         sfxGain: Number(options.sfxGain),
+        why: options.why,
         xfade: Number(options.xfade),
       });
     });
@@ -482,10 +503,13 @@ export function buildProgram(): Command {
       0
     )
     .option("--font <family>", "font family for slates/cards", DEFAULT_FONT)
+    .option("--why <text>", "why this reel was cut, written to vNNN.cut.json")
+    .option("--burn-beats", "show each beat over its still")
     .option("--draft", "write into the draft output dir (output-draft/)", false)
     .option("--dry-run", "print ffmpeg commands without running them", false)
     .action(async (shotsFile: string, options) => {
       await runAnimatic(shotsFile, {
+        burnBeats: options.burnBeats,
         draft: options.draft,
         dryRun: options.dryRun,
         font: options.font,
@@ -494,6 +518,35 @@ export function buildProgram(): Command {
         narration: options.narration,
         narrationGain: Number(options.narrationGain),
         output: options.output,
+        why: options.why,
+      });
+    });
+
+  program
+    .command("screen")
+    .description("Record the verdict after watching a numbered story reel")
+    .argument("<shots-file>", "path to shots.json")
+    .requiredOption(
+      "--animatic <n>",
+      "animatic version watched",
+      versionArgument
+    )
+    .requiredOption("--viewer <names...>", "names of the people who watched")
+    .requiredOption("--verdict <verdict>", "locked or rework")
+    .requiredOption("--note <text>", "what worked or did not, and why")
+    .option(
+      "--note-behind <text>",
+      "the underlying story issue behind the viewer's note"
+    )
+    .option("--draft", "screen a reel from the draft output directory")
+    .action(async (shotsFile: string, options) => {
+      await runScreen(shotsFile, {
+        animatic: options.animatic,
+        draft: options.draft,
+        note: options.note,
+        noteBehind: options.noteBehind,
+        verdict: options.verdict,
+        viewers: options.viewer,
       });
     });
 
@@ -579,6 +632,45 @@ export function buildProgram(): Command {
         prompt,
         shots: options.shots,
       });
+    });
+
+  const audio = program
+    .command("audio")
+    .description(
+      "Audio source records: say what a music, effects or narration file is, and check it may be released"
+    );
+
+  audio
+    .command("record")
+    .description("Write <file>.source.json for licensed, owned or temp audio")
+    .argument("<file>", "audio file to record")
+    .requiredOption(
+      "--kind <kind>",
+      "licensed, owned, or temp (a cutting reference that must never ship)"
+    )
+    .option("--title <text>", "what the track is called")
+    .option("--licensor <name>", "licensed: who granted the licence")
+    .option(
+      "--licence <text>",
+      "licensed: the licence or terms it is used under"
+    )
+    .option("--proof <where>", "licensed: where the proof lives")
+    .option(
+      "--note <text>",
+      "what the file is and where it came from (required for owned and temp)"
+    )
+    .action(async (file: string, options) => {
+      await runAudioRecord(file, options);
+    });
+
+  audio
+    .command("check")
+    .description(
+      "Exit non-zero unless every file has a source record that matches its bytes and is not temp"
+    )
+    .argument("<files...>", "audio files headed for a release")
+    .action(async (files: string[]) => {
+      await runAudioCheck(files);
     });
 
   const narrate = program

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -211,6 +212,7 @@ const referenceSchema = z
 
 const shotSchema = z
   .strictObject({
+    beat: z.string().trim().min(1).optional(),
     cameraFixed: z.boolean().optional(),
     // Authored input to `vs cast sync`; `castPrompt` is what it writes back.
     cast: z.array(z.string().min(1)).optional(),
@@ -409,6 +411,7 @@ const shotsFileSchema = z
       model: z.string().optional(),
       outputDir: z.string().optional(),
       promptPreamble: z.string().optional(),
+      requireStoryLock: z.boolean().optional(),
       requireVisualApproval: z.boolean().optional(),
       title: z.string().min(1),
     }),
@@ -960,10 +963,12 @@ export function filmFileNotFound(path: string, cause?: unknown): VsError {
   });
 }
 
-async function loadJson(path: string): Promise<unknown> {
-  let raw: string;
+async function loadJsonSource(
+  path: string
+): Promise<{ raw: Buffer; value: unknown }> {
+  let raw: Buffer;
   try {
-    raw = await readFile(path, "utf-8");
+    raw = await readFile(path);
   } catch (error) {
     // Only a genuinely missing file is `file_not_found`. Reporting EACCES on a
     // root-owned film, or EISDIR on a path that named a directory, as "cannot
@@ -972,13 +977,18 @@ async function loadJson(path: string): Promise<unknown> {
     throw fileReadError(path, error, () => filmFileNotFound(path, error));
   }
   try {
-    return JSON.parse(raw);
+    return { raw, value: JSON.parse(raw.toString("utf-8")) };
   } catch (error) {
     throw new VsError("invalid_input", `${path} is not valid JSON`, {
       cause: error,
       hint: "a trailing comma or an unquoted key is the usual cause; most editors will point at the line, or run `npx jsonlint` over the file",
     });
   }
+}
+
+async function loadJson(path: string): Promise<unknown> {
+  const { value } = await loadJsonSource(path);
+  return value;
 }
 
 function formatIssues(path: string, error: z.ZodError): VsError {
@@ -1026,6 +1036,14 @@ export function parseStillsFile(value: unknown, label: string): StillsFile {
     throw formatIssues(label, parsed.error);
   }
   return parsed.data;
+}
+
+export async function loadShotsSnapshot(path: string) {
+  const { raw, value } = await loadJsonSource(path);
+  return {
+    file: parseShotsFile(value, path),
+    shotsFileSha256: createHash("sha256").update(raw).digest("hex"),
+  };
 }
 
 export async function loadShotsFile(path: string): Promise<ShotsFile> {

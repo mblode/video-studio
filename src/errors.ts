@@ -5,6 +5,10 @@
 const VS_ERROR_CODES = [
   /** The target already exists and no --force was given. */
   "already_exists",
+  /** Audio headed for a release is recorded as temp (a cutting reference). */
+  "audio_temp",
+  /** Audio headed for a release has no source record, or changed since it was recorded. */
+  "audio_unrecorded",
   /** The estimated spend for a run exceeds the --max-cost ceiling. */
   "cost_ceiling",
   /** A remote fetch of a generated asset failed. */
@@ -40,6 +44,8 @@ const VS_ERROR_CODES = [
   "render_failed",
   /** Clips cannot be concatenated because their streams differ. */
   "stream_mismatch",
+  /** The film requires a locked story and the current one has no locked screening. */
+  "story_unlocked",
   /** A generation task ended in a non-succeeded state. */
   "task_failed",
   /**

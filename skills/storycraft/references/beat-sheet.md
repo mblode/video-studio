@@ -165,7 +165,7 @@ that trace one thread through every row and confirm it is set up, advanced, and
 paid off. Audits catch dropped setups and broken constraints while the fix is a
 re-typed row rather than a paid regeneration.
 
-Four kinds worth running:
+Six kinds worth running:
 
 - **Theme ladder.** One line per beat showing how it advances the controlling
   idea. For the lighthouse film: the keeper retains the key, dismisses the
@@ -183,6 +183,23 @@ Four kinds worth running:
   or the pack it names. Confirms no row is unanchored, that every still it names
   is actually in `stills.json`, and that a still shared by two rows is
   deliberate (an age cut) rather than a copy-paste.
+- **Stakes ledger.** One line per row with three entries: what is at risk
+  externally (what happens), internally (the relationship), and in the argument
+  (the belief the film is testing). Mark each as up, down or unchanged from the
+  row above. Read off the lighthouse table: at s05 the beam stops while a boat
+  is out in the fog (external down), the warning he dismissed in s03 has
+  come true (internal down), and his way has broken the drive (argument down).
+  At the low point all three should be down together. A row where the hero
+  loses the plot but wins the argument is the fault to look for
+  (`tentpoles.md`, tentpole 5).
+- **Reversal map.** Every thread that reverses at the midpoint, with its state
+  before, its state after, and the row or timestamp span where it turns. Toy
+  Story 3's map has entries such as the daycare (haven, then prison), the
+  opponent (friendly, then hostile) and the toys' goal (find a new home, then
+  get back to Andy), all turning in one scene. Threads that turn in different
+  rows leave the middle waiting; move them into the same row or act, or cut
+  the thread. A film with one thread has one line here, and that is fine
+  (`tentpoles.md`, tentpole 4).
 
 Write each audit as a trace with a tick per satisfied beat, so a gap shows up
 as a missing entry.

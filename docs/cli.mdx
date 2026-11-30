@@ -9,24 +9,37 @@ description: Every vs command and the flags that matter across the pipeline.
 
 | Command | What it does |
 | --- | --- |
-| `vs init <dir>` | Scaffold a film (`shots.json`, `stills.json`, README) |
+| `vs init <dir>` | Scaffold a film and seed blank `AUDIO.md` and `LESSONS.md` registers; existing registers survive `--force` |
 | `vs doctor [task-id]` | Check Node, `.env`, keys, ffmpeg, card tools |
 | `vs cast sync <shots-file>` | Expand `characters.json` into cast blocks and sheet references |
 | `vs stills <stills-file>` | Generate reference stills into `stills/` |
 | `vs generate <shots-file>` | Submit, poll, download clips to `output/clips/<shot>/vNNN.mp4` |
-| `vs score <prompt>` | Lyria instrumental bed → `score-vNNN.mp3` |
+| `vs score <prompt>` | Lyria instrumental bed → `score-vNNN.mp3` and its `.source.json` record |
+| `vs audio record <file> --kind <kind>` | Say what an audio file is: `licensed`, `owned` or `temp` |
+| `vs audio check <files...>` | Exit non-zero unless every file is recorded, unchanged and not `temp` |
 | `vs narrate <lines.tsv>` | Gemini 3.8 TTS per-line VO (`NN\ttext` TSV) |
 | `vs narrate assemble <shots>` | Place lines on the cut → `narration.mp3` |
-| `vs status [shots-or-task]` | Show the manifest, or fetch one task |
+| `vs status [shots-or-task]` | Show the manifest and recorded cuts, or fetch one task |
 | `vs use <shots> <shot> <version>` | Select or roll back a clip revision |
 | `vs download [shots-file]` | Fetch succeeded clips not yet on disk |
 | `vs animatic <shots-file>` | Story reel from stills — $0 of video |
+| `vs screen <shots-file>` | Record who watched a numbered animatic and whether its story is locked |
 | `vs review <shots-file>` | Frame contact sheet plus delivery flags |
 | `vs stitch <shots-file>` | Assemble clips and title cards |
 | `vs upscale <shots-file>` | Lanczos-upscale finals for delivery (free) |
 | `vs share <video>` | Two-pass compress under a size ceiling |
 
 ## Cross-cutting flags
+
+For a new film, pass `vs init <dir> --planned-duration 90` or `vs init <dir> --narrated` to enable story lock. The duration hint is total runtime, not the per-shot `--duration`. Set `film.requireStoryLock` to false to turn it off; existing films do not opt in automatically.
+
+Write a short `beat` per shot. A slate shows it below the shot id; `vs animatic <shots-file> --burn-beats` also captions stills. Watch the numbered output before recording a screening:
+
+```bash
+vs screen shots.json --animatic 1 --viewer Alex Jo --verdict rework --note "The turn reads like an accident." --note-behind "We never see the choice."
+```
+
+Use `--draft` on screen for a draft-directory reel. The receipt in `screenings.json` uses the story and media hashes saved beside the rendered MP4, not today's shot list. A custom-named output is not a numbered screening reel. For gated finals, the latest verdict for the current story must be `locked`; a later `rework` revokes it.
 
 | Flag | Use |
 | --- | --- |
@@ -47,6 +60,21 @@ description: Every vs command and the flags that matter across the pipeline.
 - Animatics: `output/animatics/vNNN.mp4`
 
 `--output` resolves against the cwd and refuses to replace an existing video. Omit it for automatic versioning.
+
+Each stitch or animatic writes a sibling `*.cut.json` with the selected takes
+or stills, hashes of the picture and audio inputs, audio sources and gains,
+render settings, duration, and the hashes of the shots file and finished video.
+A slate has no source file to hash. Use `--why "Try the alternate opening"`
+to record your reason. A final stitch prompts for it at a terminal and
+requires the flag in a pipe or with `--json`. It is optional for drafts,
+`--latest` reels and animatics. Dry runs write neither file.
+
+`vs status <shots-file> --json` lists recorded cuts for the requested pass
+(use `--draft` for drafts), including changes since the previous cut in the
+same render directory. Videos made without a record are not listed.
+Status scans `renders/final/`, `renders/latest/` and `animatics/` under the
+film's output directory. For a custom `--output` elsewhere, open the sibling
+record directly; its path is also the render command's JSON `cutRecord` field.
 
 ## Things that bite
 

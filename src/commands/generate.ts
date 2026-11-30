@@ -36,6 +36,7 @@ import {
 import type { PayloadOverrides } from "../payload.js";
 import { lintShotsFile } from "../shots.js";
 import type { VideoModelV4 } from "../spec/video-model.js";
+import { assertStoryLocked } from "../story-lock.js";
 import { DRAFT_RESOLUTION } from "../types.js";
 import type {
   ArkTask,
@@ -681,6 +682,10 @@ export async function runGenerate(
 
   for (const warning of lintShotsFile(file, { shotsDir })) {
     warn(warning);
+  }
+
+  if (pass === "final" && file.film.requireStoryLock) {
+    await assertStoryLocked(file, shotsDir);
   }
 
   if (options.dryRun) {

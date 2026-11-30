@@ -10,6 +10,8 @@ regenerated three times.
 
 ## The ladder
 
+On a film with `film.requireStoryLock`, preflight with `vs generate <shots-file> --draft --dry-run`. Watch the numbered animatic, then use `vs screen <shots-file> --animatic 1 --viewer Alex --verdict locked --note "The choice now reads clearly."` if it works. Use `rework` otherwise. Final dry runs enforce the same lock as paid submissions.
+
 | Rung | Command                        | Costs      | Locks             |
 | ---- | ------------------------------ | ---------- | ----------------- |
 | 0    | `generate --dry-run`           | $0         | Schema and lint   |
@@ -121,7 +123,7 @@ successfully, so a failed retake leaves the previous good take stitchable.
 Without `--force`, completed shots are skipped, so re-running a whole film after
 a partial failure only pays for what is missing.
 
-`vs status <shots-file>` shows the latest, selected, and available revisions.
+`vs status <shots-file>` shows the latest, selected, and available revisions, plus the recorded cuts. For a final stitch, pass `--why "Try the alternate opening"` or answer the terminal prompt. The sibling `*.cut.json` records the inputs used; if you set `--output` outside the standard render directories, read that record directly.
 Roll back without moving media:
 
 ```bash

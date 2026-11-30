@@ -9,9 +9,11 @@ This is the operating guide for staging a film through `vs`. For the why behind 
 
 ```bash
 vs doctor
-vs generate films/<slug>/shots.json --dry-run
+vs generate films/<slug>/shots.json --draft --dry-run
 vs stills   films/<slug>/stills.json
 vs animatic films/<slug>/shots.json
+# Watch the reel. Record the viewers' actual verdict before generating finals.
+vs screen films/<slug>/shots.json --animatic 1 --viewer Alex --verdict locked --note "The turn reads clearly."
 vs generate films/<slug>/shots.json --draft
 vs review   films/<slug>/shots.json --draft
 vs generate films/<slug>/shots.json --max-cost 5
@@ -19,7 +21,7 @@ vs score    "instrumental bed prompt" --shots films/<slug>/shots.json
 vs narrate  films/<slug>/lines.tsv
 vs narrate  assemble films/<slug>/shots.json --xfade 0.4
 vs stitch   films/<slug>/shots.json --xfade 0.4 \
-  --music score-v001.mp3 --narration narration.mp3
+  --music score-v001.mp3 --narration narration.mp3 --why "Mix the recorded narration"
 ```
 
 Commands run as `vs` after `npm link`, or as `node dist/cli.js <cmd>` from the repo root. Run `npm run build` first if `dist/` is stale.
@@ -60,7 +62,7 @@ vs download films/<slug>/shots.json
 
 Per-shot prompts only ask for SFX and ambience. Score and voiceover are mixed at stitch time:
 
-1. `vs score` → `score-vNNN.mp3`
+1. `vs score` → `score-vNNN.mp3` (with its `.source.json`; run `vs audio record <file> --kind <kind>` for imported audio and assembled narration, or the final stitch refuses it)
 2. `vs narrate` from `lines.tsv` → `line-NN.mp3`
 3. `vs narrate assemble --xfade …` → `narration.mp3`
 4. `vs stitch --xfade … --music … --narration …`

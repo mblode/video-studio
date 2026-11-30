@@ -30,14 +30,17 @@ spend, and `--dry-run` costs nothing.
 | `vs stills <stills-file>`      | Generate reference stills into `stills/`                                |
 | `vs generate <shots-file>`     | Submit, poll, download immutable clips to `output/clips/<shot>/vNNN.mp4` |
 | `vs score <prompt>`            | Lyria 3 Pro instrumental bed → `score-vNNN.mp3` at the film root        |
+| `vs audio record <file> --kind <kind>` | Write `<file>.source.json`: licensed, owned or temp  |
+| `vs audio check <files...>`    | Fail unless every file is recorded, unchanged and not temp              |
 | `vs narrate <lines.tsv>`       | Gemini TTS per-line VO → `line-NN.mp3` (`NN\\ttext` TSV)                |
 | `vs narrate assemble <shots>`  | Place lines on the stitch timeline → `narration.mp3`. `--xfade` must match stitch |
-| `vs status [shots-file-or-task-id]` | Show the manifest, or fetch one task from the API                  |
+| `vs status [shots-file-or-task-id]` | Show the manifest and recorded cuts, or fetch one task from the API                  |
 | `vs use <shots-file> <shot> <version>` | Select or roll back a downloaded clip revision                |
 | `vs download [shots-file]`     | Fetch succeeded clips not yet on disk                                   |
 | `vs animatic <shots-file>`     | Story reel cut from the stills. $0 of video                             |
+| `vs screen <shots-file>`       | Record viewers, verdict and note for a watched, numbered story reel     |
 | `vs review <shots-file>`       | Frame contact sheet plus delivered-vs-requested flags                   |
-| `vs stitch <shots-file>`       | Assemble clips and title cards into one film                            |
+| `vs stitch <shots-file>`       | Assemble a cut; pass `--why <text>` for a noninteractive final                            |
 | `vs upscale <shots-file>`      | Lanczos-upscale final clips for delivery. Free                          |
 | `vs share <video>`             | Two-pass compress under a size ceiling                                  |
 

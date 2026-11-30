@@ -1,6 +1,8 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
+import { isCancel, text } from "@clack/prompts";
+
 import {
   ANIMATIC_FPS,
   normalizeClipArgs,
@@ -10,7 +12,11 @@ import {
   targetDimensions,
 } from "../animatic.js";
 import type { Dimensions } from "../animatic.js";
+import { audioReleaseProblem, checkAudioInputs } from "../audio-source.js";
+import type { AudioInput } from "../audio-source.js";
 import { cardLabel, cardVideoArgs, renderCardPng } from "../cards.js";
+import { prepareCutRecord } from "../cut-record.js";
+import type { CutShotSource } from "../cut-record.js";
 import { VsError } from "../errors.js";
 import { assertFfmpeg, probeClip, runFfmpeg } from "../ffmpeg.js";
 import type { ClipProbe } from "../ffmpeg.js";
@@ -35,10 +41,15 @@ import type {
   ShotsFile,
   TitleCard,
 } from "../types.js";
-import { assertNewVideoOutput, nextRenderPath } from "../versions.js";
+import {
+  assertNewVideoOutput,
+  cutRecordPath,
+  nextCutPath,
+  tempAudioPath,
+} from "../versions.js";
 import { assertVisualApproval } from "../visual-review.js";
 import { resolveFilm } from "./context.js";
-import { emit, heading, line, note, ok, warn } from "./output.js";
+import { emit, heading, isJsonMode, line, note, ok, warn } from "./output.js";
 
 /**
  * The frame every generated segment is conformed to. `film.defaults` wins;
@@ -65,6 +76,8 @@ export function filmFrame(file: ShotsFile): {
 }
 
 export interface StitchCommandOptions {
+  /** Render a final cut with temp or unrecorded audio, named -TEMP-AUDIO. */
+  allowTempAudio: boolean;
   draft: boolean;
   dryRun: boolean;
   font: string;
@@ -80,7 +93,74 @@ export interface StitchCommandOptions {
   output?: string;
   sfxGain: number;
   muteClips: boolean;
+  /** Why this cut exists; required for a final cut, kept in its cut record. */
+  why?: string;
   xfade: number;
+}
+
+/**
+ * A final cut has to say why it was made: the reason is the one thing a cut
+ * record cannot work out for itself. Asked for at a terminal, required in a
+ * pipe, and never demanded of a dry run, a draft or a --latest reel.
+ */
+async function cutReason(
+  options: StitchCommandOptions
+): Promise<string | undefined> {
+  if (options.draft) {
+    return options.why;
+  }
+  if (options.why?.trim()) {
+    return options.why.trim();
+  }
+  if (isJsonMode() || !process.stdin.isTTY) {
+    throw new VsError("invalid_input", "a final cut needs --why <text>", {
+      hint: 'say what changed since the last cut and why, e.g. --why "swapped s03 to the take without the hand glitch"; it is written to vNNN.cut.json and shown by `vs status`',
+    });
+  }
+  const answer = await text({
+    message: "Why this cut? (what changed since the last one)",
+    validate: (value) => (value?.trim() ? undefined : "say why, briefly"),
+  });
+  if (isCancel(answer)) {
+    throw new VsError("invalid_input", "cancelled: a final cut needs a reason");
+  }
+  return answer.trim();
+}
+
+function cutFlags(
+  options: StitchCommandOptions
+): Record<string, boolean | number | string> {
+  return {
+    allowTempAudio: options.allowTempAudio,
+    draft: options.draft,
+    font: options.font,
+    grade: options.grade,
+    latest: options.latest,
+    muteClips: options.muteClips,
+    sfxGain: options.sfxGain,
+    xfade: options.xfade,
+  };
+}
+
+/**
+ * The release gate: a final cut is the file that leaves the machine, so every
+ * audio input must say what it is. Returns the path the cut is written to,
+ * which carries -TEMP-AUDIO when the gate was waived.
+ */
+function releaseOutputPath(
+  outputPath: string,
+  audio: AudioInput[],
+  allowTempAudio: boolean
+): string {
+  const problem = audioReleaseProblem(audio.map((input) => input.check));
+  if (!problem) {
+    return outputPath;
+  }
+  if (!allowTempAudio) {
+    throw problem;
+  }
+  warn(`${problem.message}; rendering a -TEMP-AUDIO file, not a release`);
+  return tempAudioPath(outputPath);
 }
 
 async function assertSelectedApprovals(
@@ -182,6 +262,8 @@ interface LatestSegment {
   /** Shot id or card id, so overlays can find this segment. */
   id?: string;
   slate?: { card: TitleCard; imagePath?: string; png: string };
+  /** Which take or still this shot was cut from; cards have none. */
+  source?: CutShotSource;
   trim?: Shot["trim"];
 }
 
@@ -232,10 +314,11 @@ interface LatestShotInput {
 
 /** A normalized clip segment from an mp4 source (final or draft). */
 async function clipSegment(
-  src: string,
-  label: string,
+  entry: ManifestEntry,
+  label: "draft" | "final",
   input: LatestShotInput
 ): Promise<LatestSegment> {
+  const src = resolve(input.shotsDir, entry.outputPath as string);
   const probe = await probeClip(src);
   return {
     args: normalizeClipArgs(src, input.dim, input.fps, input.seg),
@@ -246,6 +329,12 @@ async function clipSegment(
     },
     description: `${input.shot.id} (${label})`,
     id: input.shot.id,
+    source: {
+      id: input.shot.id,
+      path: src,
+      source: label,
+      version: selectedRevision(entry)?.version,
+    },
     trim: input.shot.trim,
   };
 }
@@ -260,16 +349,14 @@ async function resolveLatestShot(
 ): Promise<{ segment: LatestSegment; still: string | null }> {
   const { shot, shotsDir, finalEntry, draftEntry } = input;
   if (finalEntry?.outputPath && isComplete(finalEntry, shotsDir)) {
-    const src = resolve(shotsDir, finalEntry.outputPath);
     return {
-      segment: await clipSegment(src, "final", input),
+      segment: await clipSegment(finalEntry, "final", input),
       still: input.lastStill,
     };
   }
   if (draftEntry?.outputPath && isComplete(draftEntry, shotsDir)) {
-    const src = resolve(shotsDir, draftEntry.outputPath);
     return {
-      segment: await clipSegment(src, "draft", input),
+      segment: await clipSegment(draftEntry, "draft", input),
       still: input.lastStill,
     };
   }
@@ -288,6 +375,7 @@ async function resolveLatestShot(
         clip: { duration, path: input.seg, transition: shot.transition },
         description: `${shot.id} (still)`,
         id: shot.id,
+        source: { id: shot.id, path: still, source: "still" },
         trim: shot.trim,
       },
       still,
@@ -306,6 +394,7 @@ async function resolveLatestShot(
       description: `${shot.id} (slate)`,
       id: shot.id,
       slate: { card: { after: "", text: shot.id }, png: input.slatePng },
+      source: { id: shot.id, source: "slate" },
       trim: shot.trim,
     },
     still: input.lastStill,
@@ -328,9 +417,12 @@ async function runLatestStitch(
   const pass: Pass = options.draft ? "draft" : "final";
   // `--output` names the reel FILE here, so it must not redirect the film's
   // working directory.
-  const { file, outputDir, shotsDir } = await resolveFilm(shotsFilePath, {
-    pass,
-  });
+  const { file, outputDir, shotsDir, shotsFileSha256 } = await resolveFilm(
+    shotsFilePath,
+    {
+      pass,
+    }
+  );
   for (const warning of lintShotsFile(file)) {
     warn(warning);
   }
@@ -375,7 +467,7 @@ async function runLatestStitch(
   const workDir = join(outputDir, "latest");
   const outputPath = resolveOutput(
     options.output,
-    nextRenderPath(join(outputDir, "renders", "latest"))
+    nextCutPath(join(outputDir, "renders", "latest"))
   );
 
   const segments: LatestSegment[] = [];
@@ -465,7 +557,18 @@ async function runLatestStitch(
     return;
   }
 
-  assertNewVideoOutput(outputPath);
+  assertNewVideoOutput(outputPath, cutRecordPath(outputPath));
+  const audio = await checkAudioInputs(options);
+  const writeRecord = await prepareCutRecord(outputPath, {
+    audio,
+    flags: cutFlags(options),
+    kind: "latest",
+    pass,
+    shots: segments.flatMap((s) => (s.source ? [s.source] : [])),
+    shotsFile: shotsFilePath,
+    shotsFileSha256,
+    why: options.why,
+  });
   await mkdir(workDir, { recursive: true });
   await mkdir(dirname(outputPath), { recursive: true });
   for (const s of segments) {
@@ -489,8 +592,14 @@ async function runLatestStitch(
   for (const step of plan.steps) {
     await runFfmpeg(step.args);
   }
+  const cutRecord = await writeRecord();
   emit(
-    { outputPath, pass, segments: segments.map((s) => s.description) },
+    {
+      cutRecord,
+      outputPath,
+      pass,
+      segments: segments.map((s) => s.description),
+    },
     () => {
       ok(outputPath);
     }
@@ -507,19 +616,27 @@ export async function runStitch(
     return;
   }
   const pass: Pass = options.draft ? "draft" : "final";
-  const { file, outputDir, shotsDir } = await resolveFilm(shotsFilePath, {
-    pass,
-  });
+  const { file, outputDir, shotsDir, shotsFileSha256 } = await resolveFilm(
+    shotsFilePath,
+    {
+      pass,
+    }
+  );
   for (const warning of lintShotsFile(file)) {
     warn(warning);
   }
   const manifest = await loadManifest(shotsFilePath, pass);
   await assertSelectedApprovals(shotsFilePath, file, manifest, pass);
 
-  const outputPath = resolveOutput(
+  const audio = await checkAudioInputs(options);
+  const requestedPath = resolveOutput(
     options.output,
-    nextRenderPath(join(outputDir, "renders", "final"))
+    nextCutPath(join(outputDir, "renders", "final"))
   );
+  const outputPath =
+    pass === "final"
+      ? releaseOutputPath(requestedPath, audio, options.allowTempAudio)
+      : requestedPath;
 
   const { clipPaths, probes, reference } = await resolveClips(
     file.shots,
@@ -631,7 +748,23 @@ export async function runStitch(
     return;
   }
 
-  assertNewVideoOutput(outputPath);
+  assertNewVideoOutput(outputPath, cutRecordPath(outputPath));
+  const why = await cutReason(options);
+  const writeRecord = await prepareCutRecord(outputPath, {
+    audio,
+    flags: cutFlags(options),
+    kind: "stitch",
+    pass,
+    shots: file.shots.map((shot) => ({
+      id: shot.id,
+      path: clipPaths.get(shot.id),
+      source: pass,
+      version: selectedRevision(manifest.entries[shot.id])?.version,
+    })),
+    shotsFile: shotsFilePath,
+    shotsFileSha256,
+    why,
+  });
   if (cardJobs.length > 0) {
     await mkdir(cardsDir, { recursive: true });
     for (const job of cardJobs) {
@@ -666,7 +799,8 @@ export async function runStitch(
     note(step.description);
     await runFfmpeg(step.args);
   }
-  emit({ clips: clips.length, outputPath, pass }, () => {
+  const cutRecord = await writeRecord();
+  emit({ clips: clips.length, cutRecord, outputPath, pass }, () => {
     ok(outputPath);
   });
 }

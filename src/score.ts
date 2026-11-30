@@ -9,6 +9,8 @@ export const LYRIA_CLIP_MODEL = "lyria-3-clip-preview";
 export interface ScorePlan {
   model: string;
   body: unknown;
+  /** The full prompt sent, constraints included. */
+  prompt: string;
   /** Human-readable note for dry-run / logs. */
   note: string;
 }
@@ -72,6 +74,7 @@ export function buildScorePlan(options: {
     note: options.clip
       ? "Lyria 3 Clip (~30s, $0.04) — iterate the prompt, then drop --clip for the full bed"
       : `Lyria 3 Pro (~$0.08/song)${options.durationSeconds ? ` targeting ~${Math.round(options.durationSeconds)}s` : ""}`,
+    prompt,
   };
 }
 

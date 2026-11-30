@@ -42,6 +42,16 @@ it, delete it.
   Receipts bind the clip bytes and cast-reference bytes; changing either
   requires a fresh review. Do not disable the flag to assemble rejected takes.
 
+- **A final cut refuses audio that does not say what it is.** `vs stitch`
+  without `--draft` or `--latest` reads `<file>.source.json` beside every
+  `--music`, `--effects` and `--narration` input and fails with
+  `audio_unrecorded` (missing or invalid record, or changed bytes) or `audio_temp`.
+  `vs score` and `vs narrate --text-file` record generated audio. Record
+  assembled narration manually after checking the rights to its inputs. Do not
+  record a third-party track as `owned` or `licensed` to get a render through:
+  record it as `temp` and pass
+  `--allow-temp-audio`, which names the file `-TEMP-AUDIO`.
+
 - **ESM only.** Relative imports need a `.js` extension or the NodeNext
   typecheck fails.
 - **One build, one entry point.** `tsdown.config.ts` emits `cli.js` only, with

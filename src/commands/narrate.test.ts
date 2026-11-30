@@ -6,6 +6,7 @@ import { join } from "node:path";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { checkAudioSource } from "../audio-source.js";
 import type { GeminiTtsClient } from "../tts.js";
 import { GEMINI_TTS_MODEL } from "../tts.js";
 import { runNarrate, runNarrateAssemble } from "./narrate.js";
@@ -120,13 +121,14 @@ describe("runNarrateAssemble timing report", () => {
       ]);
     }
 
-    await runNarrateAssemble(shotsPath, {
+    const options = {
       draft: false,
       dryRun: true,
       fadeLead: 1.5,
       placement: "narration/placement.tsv",
       xfade: 0,
-    });
+    };
+    await runNarrateAssemble(shotsPath, options);
 
     const payload = reported.payloads.at(-1) as {
       placed: {
@@ -148,6 +150,11 @@ describe("runNarrateAssemble timing report", () => {
     expect(reported.warnings).toContainEqual(
       expect.stringContaining("curated external audio")
     );
+
+    await runNarrateAssemble(shotsPath, { ...options, dryRun: false });
+    expect(await checkAudioSource(join(dir, "narration.mp3"))).toMatchObject({
+      status: "unrecorded",
+    });
   });
 
   it("accepts audited schema 1 sidecars without generation-context matching", async () => {

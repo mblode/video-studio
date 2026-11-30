@@ -12,6 +12,10 @@ Worked examples:
 - `examples/shots-2-5.json` — 2.5, two 30s acts
 - `films/lighthouse/shots.json` + `stills.json` — 2.0, twelve 8s shots, full pipeline
 
+## Story screenings
+
+In `shots.json`, a shot's optional `beat` is a short description of what changes on screen. Slates show it before any keyframe exists; `vs animatic --burn-beats` captions stills too. Set `film.requireStoryLock: true` to require a locked screening before final generation. Omitted or false leaves the gate off. Shot ids, order, beats, durations, trims, transitions, cards and overlays bind the screening; prompt wording does not.
+
 ## stills.json
 
 Generated first with `vs stills`. Locks the look: literal opening composition of every shot, plus character, prop, or environment plates.

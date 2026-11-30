@@ -20,12 +20,14 @@ Skipping rungs is how a film gets regenerated three times.
 
 On Seedance 2.5 the 480p ratio is unchanged, but the base is much larger per clip. **Rung 2 therefore carries more weight:** cut the film in the animatic until order and act boundaries are settled.
 
+With `film.requireStoryLock`, a draft dry run stays available at rung 0. After rung 2, record the viewers' verdict with `vs screen`. Both paid finals and their dry runs refuse a story that has not been locked.
+
 ## Guardrails
 
 - **Preview first** — watch the full edit from stills before paying for a clip
 - **Set a limit** — `--max-cost` refuses a run before it overspends, even under `--yes`
 - **Pick up where you left off** — finished and in-flight shots are never resubmitted
-- **Keep every version** — retakes, renders, animatics, and exports get numbered files
+- **Keep every version** — retakes, renders, animatics, and exports get numbered files. Stitches and animatics also record the inputs beside each cut; compare them with `vs status`
 
 ## Draft beside final
 

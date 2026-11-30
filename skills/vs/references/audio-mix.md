@@ -35,6 +35,7 @@ vs narrate assemble films/<slug>/shots.json \
 # 4. Mix. --xfade must match assemble
 vs stitch films/<slug>/shots.json \
   --xfade 0.4 \
+  --why "Mix the score with the approved narration" \
   --music films/<slug>/score-v001.mp3 \
   --narration films/<slug>/narration.mp3
 ```
@@ -43,7 +44,28 @@ Use the same `--xfade` (and the same per-shot / per-card `transition`
 overrides) for `vs narrate assemble` and `vs stitch`. Both default to `0`
 (hard cuts / lossless concat when nothing else forces a re-encode).
 
-Bring-your-own files still work: any path to `--music` / `--narration` is fine.
+Bring-your-own files still work, but a final cut needs to know what each one
+is. Every file passed to `--music`, `--effects` or `--narration` carries a
+source record beside it, `<file>.source.json`, holding its kind and SHA-256.
+`vs score` and `vs narrate --text-file` record the audio they generate.
+Assembly can mix external lines, so verify their rights before recording the
+assembled track. For imported or assembled audio, use:
+
+```bash
+vs audio record theme.wav --kind licensed --licensor "Example Music" --licence "single production sync" --proof invoices/2026-014.pdf
+vs audio record foley.wav --kind owned --note "recorded in house, 12 Nov"
+vs audio record reference.m4a --kind temp --note "third-party recording, cutting reference only"
+```
+
+A plain `vs stitch` (the final cut) refuses audio with a missing or invalid record, or one
+that no longer matches the bytes (`audio_unrecorded`) and audio recorded as
+`temp` (`audio_temp`), on `--dry-run` too. `--draft`, `--latest` and
+`vs animatic` accept anything: temp music is normal while cutting.
+`--allow-temp-audio` renders the final anyway and names it
+`vNNN-TEMP-AUDIO.mp4` so it cannot be mistaken for a release. A master muxed
+outside `vs` (Resolve, a hand-run ffmpeg line) runs the same check with
+`vs audio check <files...> --json`, which exits non-zero on the same two codes.
+
 VO-forward cuts often want `--music-gain -18`; the CLI default remains `-12`.
 
 For authored foley and ambience, pass `--effects <file> --effects-gain <dB>`.

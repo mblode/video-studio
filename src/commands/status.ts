@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
+import { loadCuts } from "../cut-record.js";
+import type { CutSummary } from "../cut-record.js";
 import { VsError } from "../errors.js";
 import {
   isComplete,
@@ -16,9 +18,9 @@ import type { Pass } from "../paths.js";
 import { filmFileNotFound } from "../shots.js";
 import type { VideoModelV4 } from "../spec/video-model.js";
 import type { Manifest } from "../types.js";
-import { createArkClient, createVideoModel } from "./context.js";
+import { createArkClient, createVideoModel, resolveFilm } from "./context.js";
 import { withManifestLock } from "./lock.js";
-import { color, emit, line, note } from "./output.js";
+import { color, emit, heading, line, note, warn } from "./output.js";
 
 export interface StatusOptions {
   draft: boolean;
@@ -119,6 +121,36 @@ async function refreshManifest(
   return manifest;
 }
 
+/** The film's recorded cuts for this pass: finals, --latest reels, animatics. */
+async function filmCuts(shotsFile: string, pass: Pass): Promise<CutSummary[]> {
+  const { outputDir } = await resolveFilm(shotsFile, { pass });
+  const groups = await Promise.all(
+    [
+      join(outputDir, "animatics"),
+      join(outputDir, "renders", "latest"),
+      join(outputDir, "renders", "final"),
+    ].map(loadCuts)
+  );
+  return groups
+    .flat()
+    .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+function printCuts(cuts: CutSummary[]): void {
+  if (cuts.length === 0) {
+    return;
+  }
+  heading("cuts");
+  for (const cut of cuts) {
+    line(
+      `${cut.kind.padEnd(8)}  ${cut.file.padEnd(20)}  ${cut.createdAt.slice(0, 10)}  ${cut.durationSeconds.toFixed(1)}s  ${cut.why ?? color("yellow", "(no reason recorded)")}`
+    );
+    for (const change of cut.changes) {
+      line(`          ${change}`);
+    }
+  }
+}
+
 export async function runStatus(
   positional: string | undefined,
   options: StatusOptions
@@ -150,10 +182,17 @@ export async function runStatus(
         refreshManifest(shotsFile, pass, manifestDir)
       )
     : await loadManifest(shotsFile, pass);
+  const cuts = await filmCuts(shotsFile, pass).catch((error: unknown) => {
+    warn(
+      `could not read cut history: ${error instanceof Error ? error.message : String(error)}`
+    );
+    return [];
+  });
   const entries = Object.values(manifest.entries);
   if (entries.length === 0) {
-    emit({ entries: [], pass, shotsFile }, () => {
+    emit({ cuts, entries: [], pass, shotsFile }, () => {
       note(`no tasks recorded yet; run \`vs generate ${shotsFile}\` first`);
+      printCuts(cuts);
     });
     return;
   }
@@ -171,7 +210,7 @@ export async function runStatus(
     selectedVersion: selectedRevision(entry)?.version,
   }));
 
-  emit({ entries: rows, pass, shotsFile }, () => {
+  emit({ cuts, entries: rows, pass, shotsFile }, () => {
     const width = Math.max(...rows.map((row) => row.shotId.length));
     for (const row of rows) {
       let hue: "green" | "red" | "yellow" = "yellow";
@@ -198,5 +237,6 @@ export async function runStatus(
         `${row.shotId.padEnd(width)}  ${color(hue, row.status.padEnd(10))}  ${row.taskId}${revisions}${row.outputPath ? `  ${row.outputPath}` : ""}${row.error ? `  ${color("red", row.error)}` : ""}`
       );
     }
+    printCuts(cuts);
   });
 }

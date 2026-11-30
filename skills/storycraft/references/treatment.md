@@ -138,3 +138,20 @@ story to the budget here, in prose, where trimming is free.
 - [ ] Narration voice decision (essential vs atmospheric, named voice)
 - [ ] Act beats in order, behind an intro line stating runtime and generation
       count
+
+Six more, from `tentpoles.md`. They are checks for a story with a character
+and a middle; for a film under about two minutes use the first, second and last
+and read "When not to use this" there.
+
+- [ ] One specific expectation to break (what the characters, or the audience,
+      believe happens next, in one sentence)
+- [ ] Plotted backwards from the worst thing (the image is fixed, then the
+      logic that reaches it)
+- [ ] A binary short-term plan (the hero is active, and the plan visibly passes
+      or fails)
+- [ ] Three stakes failing together at the low point (external, internal, and
+      the argument)
+- [ ] An opponent who is right (the opposing view stated so a reasonable person
+      would agree)
+- [ ] An ending that redefines a word (and answers the doubt raised at the low
+      point)
