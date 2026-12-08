@@ -35,7 +35,7 @@ composition of every shot, plus any character, prop, or environment plate.
 
 ```json
 {
-  "model": "gemini-3-pro-image",
+  "model": "gemini-nano-banana-3",
   "outputDir": "./stills-v2",
   "ratio": "1:1",
   "stills": [

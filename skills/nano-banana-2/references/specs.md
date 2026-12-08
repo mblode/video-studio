@@ -1,12 +1,13 @@
 # Model specs and API config
 
-Tech specs as of the Gemini 3 image release. Always check the official `gemini-3.1-flash-image` and `gemini-3-pro-image` docs for the latest. This skill ships no API key and runs nothing: the snippets below are reference for whoever wires up the call.
+Tech specs as of the Gemini 3 image release. Always check the official `gemini-nano-banana-3`, `gemini-3.1-flash-image` and `gemini-3-pro-image` docs for the latest. This skill ships no API key and runs nothing: the snippets below are reference for whoever wires up the call.
 
 ## Model ids
 
 | Name                 | Model id                 | Use it for                                                          |
 | -------------------- | ------------------------ | ------------------------------------------------------------------- |
-| Nano Banana 2        | `gemini-3.1-flash-image` | Default. Speed, high volume, best intelligence-to-cost balance      |
+| Nano Banana 3        | `gemini-nano-banana-3`   | Default. Alpha transparency, layers, segmentation, up to 8K         |
+| Nano Banana 2        | `gemini-3.1-flash-image` | Speed, high volume, best intelligence-to-cost balance               |
 | Nano Banana Pro      | `gemini-3-pro-image`     | Professional asset production, hardest multi-step prompts, up to 4K |
 | Nano Banana (legacy) | `gemini-2.5-flash-image` | Fast, cheap, 1024px, up to 3 input images                           |
 

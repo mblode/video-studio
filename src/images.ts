@@ -24,8 +24,8 @@ import type { StillAspectRatio } from "./types.js";
  * Flux, and most of the rest, at a broker's markup.
  */
 
-/** Nano Banana Pro — the professional-asset Gemini 3 Pro Image model. */
-export const GEMINI_PRO_IMAGE_MODEL = "gemini-3-pro-image";
+/** Nano Banana 3, Google's newest Gemini image model and the stills default. */
+export const NANO_BANANA_3_MODEL = "gemini-nano-banana-3";
 
 /**
  * Every id this file knows how to route: Google and OpenAI are the only
@@ -93,7 +93,7 @@ export function assertImageModelSupported(modelId: string): void {
     "invalid_input",
     `stills model "${modelId}" is not one this CLI can run`,
     {
-      hint: `stills run on Google or OpenAI: use "${GEMINI_PRO_IMAGE_MODEL}" or "gpt-image-2.5-sunburst", or drop the top-level \`model\` to take the default. Seedream and Flux need \`npm i @ai-sdk/fal\` and a line in src/images.ts.`,
+      hint: `stills run on Google or OpenAI: use "${NANO_BANANA_3_MODEL}" or "gpt-image-2.5-sunburst", or drop the top-level \`model\` to take the default. Seedream and Flux need \`npm i @ai-sdk/fal\` and a line in src/images.ts.`,
     }
   );
 }
