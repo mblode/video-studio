@@ -215,7 +215,7 @@ Scripting it (no prompts): add \`--yes\` to \`vs generate\`; every command exits
 non-zero when something failed, and \`--json\` prints machine-readable results.
 
 Tips:
-- Make a literal keyframe of the exact shot you want (nano banana pro, gpt image,
+- Make a literal keyframe of the exact shot you want (nano banana 3, gpt image,
   or \`vs stills\`) and anchor every shot to it — video generates tighter and
   glitches less with an image to follow. Hand-made boards drop straight into
   \`stills/\` and get referenced; you do not have to generate them with \`vs stills\`.

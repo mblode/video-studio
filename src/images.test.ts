@@ -2,15 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   assertImageModelSupported,
-  GEMINI_PRO_IMAGE_MODEL,
+  NANO_BANANA_3_MODEL,
   imageCallOptions,
 } from "./images.js";
 
 describe("assertImageModelSupported", () => {
   it("accepts the models this CLI can route", () => {
-    expect(() =>
-      assertImageModelSupported(GEMINI_PRO_IMAGE_MODEL)
-    ).not.toThrow();
+    expect(() => assertImageModelSupported(NANO_BANANA_3_MODEL)).not.toThrow();
     expect(() =>
       assertImageModelSupported("models/gemini-3-pro-image")
     ).not.toThrow();

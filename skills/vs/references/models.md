@@ -180,7 +180,7 @@ enforce. See `../../seedance/references/shots-schema.md`.
 
 Stills run on **Google's Nano Banana** through the AI SDK's `generateImage`.
 The stills file's top-level `model` names the Gemini image model, and
-`GEMINI_API_KEY` is the only key involved. `gemini-3-pro-image` is the default.
+`GEMINI_API_KEY` is the only key involved. `gemini-nano-banana-3` (Nano Banana 3) is the default.
 
 OpenAI's GPT Image also works: name a `gpt-image-*` model (for example
 `gpt-image-2.5-sunburst`) and set `OPENAI_API_KEY`. It takes a pixel size, so
@@ -198,15 +198,17 @@ which is the trade.
 
 | Nano Banana model | Id                       | Good for                                        |
 | ----------------- | ------------------------ | ------------------------------------------------ |
+| Nano Banana 3     | `gemini-nano-banana-3`   | Default: keyframes, plates, transparent assets  |
 | Nano Banana Pro   | `gemini-3-pro-image`     | Keyframes with legible in-frame text or signage |
 | Nano Banana 2     | `gemini-3.1-flash-image` | High-volume storyboard batches                  |
 
-Pro handles 6 objects, 5 characters, and 3 style references, and is the best
+Nano Banana 3 adds native alpha transparency, layer decomposition, object
+segmentation, and output up to 8K. Pro handles 6 objects, 5 characters, and 3 style references, and is the best
 available for text a viewer can actually read, which is why any shot with
 signage gets its keyframe from Pro. Nano Banana 2 handles 10 objects and 4
 characters with no style references.
 
-Both bill thinking tokens by default. Set `thinking_level: "minimal"` for
+All three bill thinking tokens by default. Set `thinking_level: "minimal"` for
 storyboard batches where you want throughput rather than reasoning depth. Prompt
 craft for these is in `../../nano-banana-2/`.
 

@@ -1,6 +1,6 @@
 ---
 name: nano-banana-2
-description: Crafts effective prompts for Google's Nano Banana image models (Gemini 3 family) for generation and editing. Covers the five prompting frameworks, creative-director controls (lighting, lens, color grading, materiality), text rendering, web-search grounding, and the model specs. Use when the user says "Nano Banana", "Nano Banana 2", "Nano Banana Pro", "Gemini image generation", "gemini-3.1-flash-image", "gemini-3-pro-image", "write me an image prompt", "image editing prompt", "render text in an image", "product mockup prompt", "poster prompt", "storyboard batch", "keyframe with text in it", or wants help directing a Gemini-generated still image. For assembling a film's stills.json/shots.json use seedance; to run the generation use vs.
+description: Crafts effective prompts for Google's Nano Banana image models (Gemini 3 family) for generation and editing. Covers the five prompting frameworks, creative-director controls (lighting, lens, color grading, materiality), text rendering, web-search grounding, and the model specs. Use when the user says "Nano Banana", "Nano Banana 3", "Nano Banana 2", "Nano Banana Pro", "Gemini image generation", "gemini-nano-banana-3", "gemini-3.1-flash-image", "gemini-3-pro-image", "write me an image prompt", "image editing prompt", "render text in an image", "product mockup prompt", "poster prompt", "storyboard batch", "keyframe with text in it", or wants help directing a Gemini-generated still image. For assembling a film's stills.json/shots.json use seedance; to run the generation use vs.
 ---
 
 # Nano Banana 2
@@ -16,9 +16,10 @@ Read `references/frameworks.md` before writing any prompt: pick the framework th
 
 ## The models
 
-Three models share the Nano Banana name. Default to Nano Banana 2.
+Four models share the Nano Banana name. Default to Nano Banana 3.
 
-- **Nano Banana 2** = `gemini-3.1-flash-image`. The go-to: best balance of intelligence, cost, and latency. High-volume friendly, which makes it the storyboard-batch model. Adds 0.5K resolution, extreme aspect ratios (1:4, 4:1, 1:8, 8:1), Google Image Search grounding, video-to-image, and a tunable thinking level. Up to 10 high-fidelity objects and 4 characters; no style references.
+- **Nano Banana 3** = `gemini-nano-banana-3`. Google's newest image model (8 December 2026) and the `vs stills` default. Adds native alpha transparency (true RGBA PNGs), layer decomposition, object segmentation, mask-based editing, and output at 1K, 2K, 4K, and 8K. Use it for keyframes, plates, and any asset that needs a transparent background.
+- **Nano Banana 2** = `gemini-3.1-flash-image`. The previous default: best balance of intelligence, cost, and latency. High-volume friendly, which makes it the storyboard-batch model. Adds 0.5K resolution, extreme aspect ratios (1:4, 4:1, 1:8, 8:1), Google Image Search grounding, video-to-image, and a tunable thinking level. Up to 10 high-fidelity objects and 4 characters; no style references.
 - **Nano Banana Pro** = `gemini-3-pro-image`. Professional asset production and the hardest, most complex instructions. Up to 6 high-fidelity objects, 5 characters, and 3 style references (14 reference images total), deeper default thinking, up to 4K. **The best available model for legible in-frame text**, which is why any film keyframe carrying signage comes from Pro.
 - **Nano Banana** (legacy) = `gemini-2.5-flash-image`. Fast and cheap, 1024px, best with up to 3 input images. Use only when speed and volume beat quality.
 

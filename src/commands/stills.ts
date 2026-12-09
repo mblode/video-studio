@@ -8,7 +8,7 @@ import pLimit from "p-limit";
 import { formatError, VsError } from "../errors.js";
 import {
   assertImageModelSupported,
-  GEMINI_PRO_IMAGE_MODEL,
+  NANO_BANANA_3_MODEL,
   imageCallOptions,
   resolveImageModel,
 } from "../images.js";
@@ -29,12 +29,12 @@ import {
 } from "./output.js";
 
 /**
- * Nano Banana Pro. Stills run on Google through the AI SDK; the older Seedream
+ * Nano Banana 3. Stills run on Google through the AI SDK; the older Seedream
  * default is gone with the hand-rolled Ark image client that served it. To use
  * Seedream again, add `@ai-sdk/fal` and name a `fal-ai/bytedance/seedream/*`
  * model (see src/images.ts).
  */
-const DEFAULT_IMAGE_MODEL = GEMINI_PRO_IMAGE_MODEL;
+const DEFAULT_IMAGE_MODEL = NANO_BANANA_3_MODEL;
 
 export interface StillsOptions {
   concurrency: number;
