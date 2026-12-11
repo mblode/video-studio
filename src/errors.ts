@@ -42,6 +42,8 @@ const VS_ERROR_CODES = [
   "quota_exhausted",
   /** Rasterising a title card failed (qlmanage/sips, or an unresolvable font). */
   "render_failed",
+  /** An export finished above the requested size ceiling. */
+  "size_limit_exceeded",
   /** Clips cannot be concatenated because their streams differ. */
   "stream_mismatch",
   /** The film requires a locked story and the current one has no locked screening. */

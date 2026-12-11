@@ -209,6 +209,47 @@ function keyChecks(): DoctorCheck[] {
   ];
 }
 
+function step(label: string, ready: boolean, needs: string): DoctorCheck {
+  return ready
+    ? { label: `${label}: ready`, status: "ok" }
+    : {
+        detail: `needs ${needs}`,
+        label: `${label}: blocked`,
+        status: "warn",
+      };
+}
+
+/**
+ * Which film steps the keys in this environment unlock. Reads the environment
+ * only: no provider is contacted. A blocked step is a warning, never a failure,
+ * because a video-only setup is a legitimate way to use `vs`.
+ */
+function stepChecks(): DoctorCheck[] {
+  const video =
+    hasGatewayCredential() ||
+    Boolean(process.env.ARK_API_KEY) ||
+    Boolean(process.env.MINIMAX_API_KEY);
+  const gemini = Boolean(process.env.GEMINI_API_KEY);
+  return [
+    step(
+      "video generation (vs generate)",
+      video,
+      "AI_GATEWAY_API_KEY, ARK_API_KEY or MINIMAX_API_KEY"
+    ),
+    step(
+      "stills (vs stills, default Nano Banana 3)",
+      gemini,
+      "GEMINI_API_KEY (or name another stills model that has its key)"
+    ),
+    step("score (vs score)", gemini, "GEMINI_API_KEY"),
+    step(
+      "narration (vs narrate)",
+      gemini || Boolean(process.env.ELEVENLABS_API_KEY),
+      "GEMINI_API_KEY or ELEVENLABS_API_KEY"
+    ),
+  ];
+}
+
 /** macOS-only card rasterisation path (`src/cards.ts` renders SVG via qlmanage). */
 async function cardChecks(): Promise<DoctorCheck[]> {
   if (process.platform !== "darwin") {
@@ -316,6 +357,7 @@ export async function runDoctor(
     nodeCheck(),
     envCheck(envPath),
     ...keyChecks(),
+    ...stepChecks(),
     await binaryCheck("ffmpeg", "stitch, review, chaining"),
     await binaryCheck("ffprobe", "stream probing before any concat"),
     ...(await cardChecks()),

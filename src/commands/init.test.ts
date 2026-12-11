@@ -43,6 +43,18 @@ describe("runInit", () => {
     expect(stills.stills).toHaveLength(2);
   });
 
+  it("scaffolds a recipe that satisfies the final-cut evidence gates", async () => {
+    const dir = await tmpFilm();
+    await runInit(dir, { force: false, yes: true });
+    const readme = await readFile(join(dir, "README.md"), "utf-8");
+    const assemble = readme.indexOf("vs narrate assemble");
+    const record = readme.indexOf("vs audio record");
+    const stitch = readme.indexOf("vs stitch");
+    expect(record).toBeGreaterThan(assemble);
+    expect(stitch).toBeGreaterThan(record);
+    expect(readme.slice(stitch)).toContain("--why ");
+  });
+
   it("honours an explicit title/ratio/duration", async () => {
     const dir = await tmpFilm();
     await runInit(dir, {

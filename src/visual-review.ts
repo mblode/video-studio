@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { open, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { VsError } from "./errors.js";
 import type { Pass } from "./paths.js";
@@ -121,6 +122,66 @@ async function load(shotsFile: string): Promise<VisualReviewFile> {
   return parsed;
 }
 
+const LOCK_WAIT_MS = 15_000;
+const LOCK_POLL_MS = 20;
+
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
+
+/**
+ * Cross-process mutual exclusion for the load-modify-write of the receipt
+ * file. The in-process queue cannot see another `vs review`, and two of them
+ * each rewrote the whole file from a stale read, losing the other's receipt.
+ * The lock is held for milliseconds, so waiters poll rather than fail.
+ */
+async function withReceiptLock<T>(
+  path: string,
+  work: () => Promise<T>
+): Promise<T> {
+  const lock = `${path}.lock`;
+  const deadline = Date.now() + LOCK_WAIT_MS;
+  for (;;) {
+    try {
+      const handle = await open(lock, "wx");
+      await handle.writeFile(String(process.pid), "utf-8");
+      await handle.close();
+      break;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
+        throw error;
+      }
+      const holder = Number(await readFile(lock, "utf-8").catch(() => ""));
+      if (holder > 0 && !isAlive(holder)) {
+        await unlink(lock).catch(() => {
+          // already gone
+        });
+        continue;
+      }
+      if (Date.now() > deadline) {
+        throw new VsError(
+          "film_locked",
+          `${path} is locked by another vs review`,
+          { hint: `if no vs command is running, delete ${lock}` }
+        );
+      }
+      await sleep(LOCK_POLL_MS);
+    }
+  }
+  try {
+    return await work();
+  } finally {
+    await unlink(lock).catch(() => {
+      // already gone
+    });
+  }
+}
+
 export async function recordVisualReview(input: {
   mediaPath: string;
   note: string;
@@ -156,14 +217,16 @@ export async function recordVisualReview(input: {
   };
   const path = reviewPath(input.shotsFile);
   // oxlint-disable-next-line promise/prefer-await-to-then -- queue chaining serializes writes to this receipt file
-  const queued = (writeQueues.get(path) ?? Promise.resolve()).then(async () => {
-    const file = await load(input.shotsFile);
-    file.receipts[receiptKey(input.pass, input.shot.id, input.version)] =
-      receipt;
-    const tmp = `${path}.tmp`;
-    await writeFile(tmp, `${JSON.stringify(file, null, 2)}\n`, "utf-8");
-    await rename(tmp, path);
-  });
+  const queued = (writeQueues.get(path) ?? Promise.resolve()).then(() =>
+    withReceiptLock(path, async () => {
+      const file = await load(input.shotsFile);
+      file.receipts[receiptKey(input.pass, input.shot.id, input.version)] =
+        receipt;
+      const tmp = `${path}.${process.pid}.tmp`;
+      await writeFile(tmp, `${JSON.stringify(file, null, 2)}\n`, "utf-8");
+      await rename(tmp, path);
+    })
+  );
   writeQueues.set(
     path,
     // oxlint-disable-next-line promise/prefer-await-to-then -- callers get the original rejection; only keep the queue alive

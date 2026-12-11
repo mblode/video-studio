@@ -2,11 +2,12 @@ import { mkdir, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 
+import { VsError } from "../errors.js";
 import { assertFfmpeg, probeClip, runFfmpeg } from "../ffmpeg.js";
 import { resolveOutput } from "../paths.js";
 import { buildSharePlan } from "../share.js";
 import { assertNewVideoOutput, nextExportPath } from "../versions.js";
-import { emit, heading, line, note, ok, warn } from "./output.js";
+import { emit, heading, line, note, ok } from "./output.js";
 
 export interface ShareCommandOptions {
   audioKbps: number;
@@ -80,15 +81,15 @@ export async function runShare(
 
   const finalStat = await stat(outputPath);
   const finalBytes = finalStat.size;
+  if (finalBytes > maxBytes) {
+    throw new VsError(
+      "size_limit_exceeded",
+      `${outputPath} is ${finalBytes} bytes (${(finalBytes / 1_048_576).toFixed(2)}MB), over the ${options.maxMb}MB limit of ${maxBytes} bytes`,
+      { hint: "re-run with a lower --height or --max-mb" }
+    );
+  }
   const finalMb = Number((finalBytes / 1_048_576).toFixed(1));
-  const within = finalBytes <= maxBytes;
-  emit({ outputPath, sizeMb: finalMb, within }, () => {
-    if (within) {
-      ok(`${outputPath} (${finalMb}MB)`);
-    } else {
-      warn(
-        `${outputPath} is ${finalMb}MB, over the ${options.maxMb}MB target; re-run with a lower --height or --max-mb`
-      );
-    }
+  emit({ outputPath, sizeMb: finalMb, within: true }, () => {
+    ok(`${outputPath} (${finalMb}MB)`);
   });
 }

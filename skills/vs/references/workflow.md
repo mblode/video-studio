@@ -39,7 +39,8 @@ node dist/cli.js generate films/<slug>/shots.json --max-cost 5
 node dist/cli.js score    "instrumental bed prompt" --shots films/<slug>/shots.json
 node dist/cli.js narrate  films/<slug>/lines.tsv
 node dist/cli.js narrate  assemble films/<slug>/shots.json --xfade 0.4
-node dist/cli.js stitch   films/<slug>/shots.json --xfade 0.4 --music score-v001.mp3 --narration narration.mp3
+node dist/cli.js audio    record films/<slug>/narration.mp3 --kind owned --note "assembled narration"
+node dist/cli.js stitch   films/<slug>/shots.json --xfade 0.4 --why "first full cut" --music score-v001.mp3 --narration narration.mp3
 ```
 
 After generation, the full happy path adds post audio: `vs score` for the bed,
