@@ -207,7 +207,11 @@ vs generate ${slug}/shots.json     # 3. submit, poll, download clips (Seedance)
 vs score "…instrumental bed…" --shots ${slug}/shots.json
 vs narrate ${slug}/narration/lines.tsv
 vs narrate assemble ${slug}/shots.json --placement narration/placement.tsv --xfade 0.4
+# Assembled narration has no provenance yet: record it after checking the rights
+# to its inputs (a final cut refuses audio without a source record).
+vs audio record ${slug}/narration.mp3 --kind owned --note "what it is and where it came from"
 vs stitch ${slug}/shots.json --xfade 0.4 \\
+  --why "what changed since the last cut and why" \\
   --music ${slug}/score-v001.mp3 --narration ${slug}/narration.mp3
 \`\`\`
 

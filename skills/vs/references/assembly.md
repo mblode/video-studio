@@ -43,7 +43,9 @@ Run it on the draft pass before approving shots for the final.
 vs score "Cinematic underscore…" --shots films/<slug>/shots.json
 vs narrate films/<slug>/narration/lines.tsv
 vs narrate assemble films/<slug>/shots.json --placement narration/placement.tsv --xfade 0.4
+vs audio record films/<slug>/narration.mp3 --kind owned --note "assembled from the narration lines"
 vs stitch films/<slug>/shots.json --xfade 0.4 \
+  --why "first full cut with score and narration" \
   --music films/<slug>/score-v001.mp3 \
   --narration films/<slug>/narration.mp3
 ```

@@ -119,4 +119,23 @@ describe("runDoctor", () => {
     await runDoctor(undefined, { ffmpeg: false });
     expect(process.exitCode).toBeUndefined();
   });
+
+  it("with video access only: video ready, stills blocked, no provider calls", async () => {
+    delete process.env.ARK_API_KEY;
+    delete process.env.VERCEL_OIDC_TOKEN;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.ELEVENLABS_API_KEY;
+    delete process.env.MINIMAX_API_KEY;
+    process.env.AI_GATEWAY_API_KEY = "gw";
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const checks = await runDoctor(undefined, { ffmpeg: false });
+    const byLabel = (prefix: string) =>
+      checks.find((check) => check.label.startsWith(prefix));
+    expect(byLabel("video generation")?.label).toMatch(/ready$/u);
+    expect(byLabel("stills")?.label).toMatch(/blocked$/u);
+    expect(byLabel("stills")?.detail).toContain("GEMINI_API_KEY");
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(process.exitCode).toBeUndefined();
+    fetchSpy.mockRestore();
+  });
 });
