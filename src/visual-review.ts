@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { open, readFile, rename, unlink, writeFile } from "node:fs/promises";
+import { readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -125,15 +125,6 @@ async function load(shotsFile: string): Promise<VisualReviewFile> {
 const LOCK_WAIT_MS = 15_000;
 const LOCK_POLL_MS = 20;
 
-function isAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === "EPERM";
-  }
-}
-
 /**
  * Cross-process mutual exclusion for the load-modify-write of the receipt
  * file. The in-process queue cannot see another `vs review`, and two of them
@@ -148,20 +139,11 @@ async function withReceiptLock<T>(
   const deadline = Date.now() + LOCK_WAIT_MS;
   for (;;) {
     try {
-      const handle = await open(lock, "wx");
-      await handle.writeFile(String(process.pid), "utf-8");
-      await handle.close();
+      await writeFile(lock, String(process.pid), { flag: "wx" });
       break;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
         throw error;
-      }
-      const holder = Number(await readFile(lock, "utf-8").catch(() => ""));
-      if (holder > 0 && !isAlive(holder)) {
-        await unlink(lock).catch(() => {
-          // already gone
-        });
-        continue;
       }
       if (Date.now() > deadline) {
         throw new VsError(
