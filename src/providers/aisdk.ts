@@ -36,7 +36,7 @@ import type { AspectRatio, ShotReference, TaskStatus } from "../types.js";
  * argument list, JSON-serialisable, so `--dry-run` prints what an author would
  * write and `payloadHash` identifies that request. It is still an audit of the
  * REQUEST, not of the HTTP body: upstream offers no way to render a body
- * without sending it. Ark and MiniMax keep their literal-wire hashes.
+ * without sending it. Ark keeps its literal-wire hash.
  *
  * The wait path is `doStart`/`doStatus`. `generateVideo` polls inside one call
  * and swallows the operation id, so `tasks.json` could not re-attach across
@@ -376,7 +376,7 @@ class AiSdkVideoModel implements VideoModelV4 {
         "invalid_input",
         `${this.modelId} does not implement doStart/doStatus`,
         {
-          hint: "vs generate persists a task id so a later run can re-attach; a doGenerate-only model cannot. Use a Gateway catalog id (bytedance/seedance-2.5) or an Ark/MiniMax model",
+          hint: "vs generate persists a task id so a later run can re-attach; a doGenerate-only model cannot. Use a Gateway catalog id (bytedance/seedance-2.5) or an Ark model",
         }
       );
     }

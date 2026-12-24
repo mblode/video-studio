@@ -13,7 +13,7 @@ within about a week.
 about where keys live and what ends up on disk.
 
 **Keys are read from the environment only.** `ARK_API_KEY` (BytePlus, the default Seedance 2.5), `AI_GATEWAY_API_KEY` (Vercel AI Gateway), and the optional
-`GEMINI_API_KEY` and `MINIMAX_API_KEY` are loaded
+`GEMINI_API_KEY` are loaded
 from a `.env` file or the process environment. They are never written to a
 manifest, a log line, or an error message. `.env` is gitignored. `.env.example`
 holds names with empty values and is the canonical list of what the tool reads.

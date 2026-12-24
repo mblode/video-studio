@@ -9,11 +9,9 @@ import {
   baseUrl,
   geminiBaseUrl,
   loadEnv,
-  minimaxBaseUrl,
   requireApiKey,
   requireGatewayCredential,
   requireGeminiApiKey,
-  requireMinimaxApiKey,
 } from "../env.js";
 import { VsError } from "../errors.js";
 import { GeminiClient } from "../gemini.js";
@@ -21,7 +19,6 @@ import { passSuffix, resolveOutput } from "../paths.js";
 import type { Pass } from "../paths.js";
 import { createAiSdk } from "../providers/aisdk.js";
 import { createArk } from "../providers/ark.js";
-import { createMinimax } from "../providers/minimax.js";
 import { aisdkFactory, resolveModelId } from "../providers/registry.js";
 import { loadShotsSnapshot, loadStillsFile } from "../shots.js";
 import type { VideoModelV4 } from "../spec/video-model.js";
@@ -91,14 +88,8 @@ export function createVideoModel(configuredModelId: string): VideoModelV4 {
   if (provider === "aisdk") {
     return createBridgedModel(configuredModelId, modelId);
   }
-  if (provider === "minimax") {
-    return createMinimax({
-      // The FUNCTION, not its result: a dry-run builds a model to render a
-      // body and must not demand a key to do it.
-      apiKey: requireMinimaxApiKey,
-      baseUrl: minimaxBaseUrl(),
-    }).videoModel(modelId);
-  }
+  // `requireApiKey` the FUNCTION, not its result: a dry-run builds a model to
+  // render a body and must not demand a key to do it.
   return createArk({ apiKey: requireApiKey, baseUrl: baseUrl() }).videoModel(
     modelId
   );
@@ -112,10 +103,6 @@ export function createVideoModel(configuredModelId: string): VideoModelV4 {
 export function assertVideoModelCredential(configuredModelId: string): void {
   loadEnv();
   const { provider } = resolveModelId(configuredModelId);
-  if (provider === "minimax") {
-    requireMinimaxApiKey();
-    return;
-  }
   if (provider === "aisdk") {
     if (aisdkFactory(configuredModelId) === "google") {
       requireGeminiApiKey();

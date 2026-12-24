@@ -11,7 +11,6 @@ import type { ModelCapabilities, ProviderId } from "./models.js";
 import type { PollOptions } from "./poll.js";
 import { createAiSdk } from "./providers/aisdk.js";
 import { createArk } from "./providers/ark.js";
-import { createMinimax } from "./providers/minimax.js";
 import { resolveModelId } from "./providers/registry.js";
 import { SPEC_VERSION } from "./spec/video-model.js";
 import type {
@@ -125,26 +124,20 @@ export class MockVideoProvider implements VideoModelV4 {
     // The REAL wire translation, so a test asserting on `requests` is asserting
     // on what would genuinely be submitted. Only the network is fake. The
     // aisdk thunk throws: `toRequestBody` is pure and never calls it.
-    if (resolved.provider === "aisdk") {
-      this.translate = createAiSdk({
-        model: () => {
-          throw new Error(
-            "MockVideoProvider does not construct an upstream AI SDK model"
-          );
-        },
-        modelId: this.modelId,
-      });
-    } else if (resolved.provider === "minimax") {
-      this.translate = createMinimax({
-        apiKey: "mock",
-        baseUrl: "https://mock.invalid",
-      }).videoModel(resolved.modelId);
-    } else {
-      this.translate = createArk({
-        apiKey: "mock",
-        baseUrl: "https://mock.invalid",
-      }).videoModel(resolved.modelId);
-    }
+    this.translate =
+      resolved.provider === "aisdk"
+        ? createAiSdk({
+            model: () => {
+              throw new Error(
+                "MockVideoProvider does not construct an upstream AI SDK model"
+              );
+            },
+            modelId: this.modelId,
+          })
+        : createArk({
+            apiKey: "mock",
+            baseUrl: "https://mock.invalid",
+          }).videoModel(resolved.modelId);
   }
 
   toRequestBody(options: VideoModelV4CallOptions): unknown {

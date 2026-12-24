@@ -279,10 +279,6 @@ function clipSpec(
     duration: params.duration,
     modelId: params.model,
     ratio: params.ratio,
-    // Free on token billing; charged past a free allowance on some per-second
-    // providers, so it has to reach the estimator either way.
-    referenceImages: shot.references?.filter((ref) => ref.type === "image")
-      .length,
     // Drives the RANGE, not the point estimate: a bound video's billed length
     // is unknowable up front, so the ceiling quotes the model's worst case.
     referenceVideos: shot.references?.filter((ref) => ref.type === "video")

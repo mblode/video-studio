@@ -40,9 +40,9 @@ export interface StitchOptions {
    * Drop the clips' own audio entirely.
    *
    * For a Seedance cut the clip track is SFX and ambience, and you almost
-   * always want it. For a MiniMax H3 cut it is a complete mix — score,
-   * dialogue, and foley — generated independently per clip, so N clips means N
-   * unrelated music beds colliding at every cut. Muting hands the soundtrack
+   * always want it. A model whose audio cannot be switched off (Veo) generates
+   * each clip's track independently, so N clips can mean N unrelated beds
+   * colliding at every cut. Muting hands the soundtrack
    * back to `vs score` / `vs narrate`, which lay ONE continuous bed across the
    * whole timeline.
    */

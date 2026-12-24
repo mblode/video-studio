@@ -56,14 +56,7 @@ export const ASPECT_RATIO_VALUE: Record<AspectRatio, number | undefined> = {
  * lives in src/models.ts, which is the authority; this list is just the wire
  * enum.
  */
-export const RESOLUTIONS = [
-  "480p",
-  "720p",
-  "768p",
-  "1080p",
-  "2k",
-  "4k",
-] as const;
+export const RESOLUTIONS = ["480p", "720p", "1080p", "4k"] as const;
 export type Resolution = (typeof RESOLUTIONS)[number];
 export const DEFAULT_RESOLUTION: Resolution = "720p";
 export const DRAFT_RESOLUTION: Resolution = "480p";
@@ -72,19 +65,15 @@ export const DRAFT_RESOLUTION: Resolution = "480p";
  * Short side (px) each resolution renders. CONFIRMED against the docs' worked
  * token examples at 16:9 (720p = 1280x720, 1080p = 1920x1080, 4K = 3840x2160).
  *
- * THE NAMING TRAP: `4k` and `2k` are named for their LONG sides (3840 and
- * 2560) while every `NNNp` name is its short side. Both are pinned by their
- * SHORT side here so one formula covers every aspect ratio, which is why `4k`
- * reads 2160 and `2k` reads 1440 rather than the numbers in their names. `2k`
- * is MiniMax H3's native output (2560x1440); `768p` is its cheaper tier.
+ * THE NAMING TRAP: `4k` is named for its LONG side (3840) while every `NNNp`
+ * name is its short side. It is pinned by its SHORT side here so one formula
+ * covers every aspect ratio, which is why `4k` reads 2160.
  */
 export const RESOLUTION_SHORT_SIDE: Record<Resolution, number> = {
   "1080p": 1080,
-  "2k": 1440,
   "480p": 480,
   "4k": 2160,
   "720p": 720,
-  "768p": 768,
 };
 
 /** CONFIRMED: every Seedance model renders 24 fps. Token cost scales with it. */

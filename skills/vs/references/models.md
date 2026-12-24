@@ -55,12 +55,6 @@ it is the one route that returns `usage.completion_tokens`, so a run reconciles
 its quote against the real bill; the Gateway returns no usage block, which makes
 `--max-cost` a quote nothing verifies.
 
-And on MiniMax, a different provider entirely:
-
-| Model | Id | Notes |
-| --- | --- | --- |
-| MiniMax H3 | `MiniMax-H3` | 4-15s, 768P/2K, **billed per second** ($0.08 / $0.13). Native stereo audio always. 5 RPM |
-
 And through the AI SDK bridge, which reaches any model with an `@ai-sdk/*`
 provider without a hand-written adapter here:
 
@@ -76,7 +70,7 @@ catalog spelling and needs `AI_GATEWAY_API_KEY` instead, same as
 `bytedance/seedance-2.5`. The catch is the duration enum: a film written in
 8s beats fits, one written in 30s acts does not.
 
-`film.model` also accepts an explicit `provider:id` form (`minimax:MiniMax-H3`,
+`film.model` also accepts an explicit `provider:id` form (`ark:...`, or
 `aisdk:google/...` for Gemini BYOK). A `vendor/model` id with a slash and no
 colon (`bytedance/seedance-2.5`, `google/veo-...`) is the AI Gateway /
 `generateVideo` spelling and routes to the aisdk bridge without an `aisdk:`
@@ -141,16 +135,9 @@ Individual account tier:
 | ----------------- | --- | ---------------- |
 | Seedance 2.x, below 4K | 180 | 3           |
 | Seedance 2.x, **4K** | 15 | **1**          |
-| **MiniMax H3**    | 5   | 3 (unpublished)  |
 
 Enterprise is 600 RPM and 10 concurrent below 4K. The 4K limit is the same for
 everyone.
-
-H3's concurrency is **not published**, and "not specified" is not "unlimited",
-so the registry sets a conservative 3: at that width the opening burst cannot
-breach 5 RPM on the create route, and multi-minute tasks then trickle well
-under it. The poll route is the real risk, so the MiniMax adapter floors
-`--poll-interval` at the 10s MiniMax itself recommends.
 
 `--concurrency` defaults to 3 for `generate`, matching the individual tier. A
 **4K film is strictly serial**: passing `--concurrency 3` to a 4K run just
@@ -179,8 +166,8 @@ well before the ceiling.
 
 The soft limits are warnings, not errors.
 
-Frame mode and reference mode are mutually exclusive on every Seedance and on
-H3, which the schema does enforce. See `../../seedance/references/shots-schema.md`.
+Frame mode and reference mode are mutually exclusive on every Seedance, which
+the schema does enforce. See `../../seedance/references/shots-schema.md`.
 
 ## Stills models
 
@@ -263,49 +250,16 @@ times the tokens of 1080p. One 30s clip at 16:9 on Seedance 2.5:
 | 1080p (1920x1080) | 1,458,000 | $17.06 |
 | 4K (3840x2160)  | 5,832,000 | $27.41 |
 
-### Per-second billing changes the arithmetic entirely
+### Per-second billing
 
-Everything below this heading is about TOKEN billing. MiniMax H3 bills a flat
-rate per second of output, which does not scale with frame area at all, and
-that breaks the intuition the rest of this file builds:
-
-| | $/sec of output |
-| --- | --- |
-| H3, 768P | **$0.080** |
-| H3, 2K | **$0.130** |
-| Seedance 2.6 Flash, 720p | $0.102 |
-| Seedance 2.5, 480p | $0.103 |
-| Seedance 2.5, 720p | **$0.231** |
-| Seedance 2.0, 720p | $0.151 |
-
-So H3 at 2K — four times the pixels of 720p — is still **44% cheaper** than
-2.5 at 720p. There is no 4K trap on a per-second model because there is no
-pixel term. Extras: reference **video** is billed for its own duration at the
-output rate, reference images past the first five are $0.04 each, and a task
-has a floor equal to the cheapest valid request.
-
-The 120s film, three ways:
-
-| | Shape | USD | Concurrency | Native audio |
-| --- | --- | --- | --- | --- |
-| Seedance 2.0, 720p | 15 x 8s | $18.14 | 3 | SFX only |
-| Seedance 2.5, 720p | 4 x 30s | $27.73 | 3 | SFX only |
-| MiniMax H3, 768P | 8 x 15s | **$9.60** | 3 | full mix |
-| MiniMax H3, 2K | 8 x 15s | $15.60 | 3 | full mix |
-
-What you give up for the saving is **act length**: 15s against 2.5's 30s, so
-every 30s act becomes two clips and a continuity seam. Decide on that, not on
-the price.
-
-`vs generate` prints no token count for a per-second model, because there is
-none, and it does not reconcile afterwards either: H3 returns no `usage` block
-at all, so the run reports the quote and says explicitly that nothing checked
-it. That is honest; a fabricated reconciliation would make the ±15% tolerance
-warning meaningless for every other model.
+Veo bills a flat rate per second of output, so its price does not change with
+resolution and there is no 4K trap. `vs generate` prints no token count for it
+and does not reconcile afterwards: the bridge returns no `usage` block, so the run
+reports the quote and says that nothing checked it.
 
 ### Longer clips are not cheaper clips
 
-True of TOKEN-billed models only (see above). **120 seconds at 720p costs exactly
+True of token-billed models only. **120 seconds at 720p costs exactly
 2,592,000 tokens whether you spend it as 15 clips of 8s on 2.0 or 4 acts of 30s
 on 2.5.** Identical pixels, identical token count. Only the rate differs:
 

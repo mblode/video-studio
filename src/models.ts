@@ -68,20 +68,9 @@ type Billing =
       kind: "perSecond";
       /**
        * USD per second of OUTPUT video, by resolution. Flat: unlike token
-       * billing it does not scale with frame area, which is why a 2K
-       * per-second model can undercut a 720p token-billed one.
+       * billing it does not scale with frame area.
        */
       usdPerSecondByResolution: Partial<Record<Resolution, number>>;
-      /** Reference images past this many are charged. Absent = all free. */
-      freeReferenceImages?: number;
-      /** USD per reference image beyond `freeReferenceImages`. */
-      usdPerExtraReferenceImage?: number;
-      /**
-       * Floor on a single task's charge, whatever was requested. Providers
-       * that publish one bill the cheapest valid request as a minimum, so a
-       * short cheap clip does not actually cost less than it.
-       */
-      minimumTaskUsd?: number;
     };
 
 /**
@@ -90,7 +79,7 @@ type Billing =
  * moving to a new backend, or a new backend arriving, should be an entry in this
  * file and nothing more.
  */
-export type ProviderId = "aisdk" | "ark" | "minimax";
+export type ProviderId = "aisdk" | "ark";
 
 /**
  * What an authoring surface is allowed to do on a model.
@@ -104,7 +93,7 @@ export type ProviderId = "aisdk" | "ark" | "minimax";
 export interface AuthoringLimits {
   /**
    * True when `first_frame`/`last_frame` and `reference_*` are mutually
-   * exclusive modes. Every Seedance and MiniMax H3 reject the mix: ModelArk doc
+   * exclusive modes. Every Seedance rejects the mix: ModelArk doc
    * 1520757 says they "are mutually exclusive and cannot be combined", and
    * Seedance 2.5 answers it with HTTP 400.
    */
@@ -127,7 +116,7 @@ export interface AuthoringLimits {
   inlineAudioRefs: boolean;
   /**
    * True when prompts on this model are expected to bind each reference by
-   * ordinal (`@Image 1`, `@Video 2`). Seedance 2.5 and MiniMax H3 both resolve
+   * ordinal (`@Image 1`, `@Video 2`). Seedance 2.5 and 2.6 resolve
    * ordinals per media type in authored order; on 2.0-era models the idiom is
    * not used, so nagging about it would be noise on every existing film.
    */
@@ -136,11 +125,6 @@ export interface AuthoringLimits {
   softReferenceLimit: number;
   /** Soft prompt-length warning, in words. Longer clips legitimately need more. */
   promptWordLimit: number;
-  /**
-   * Hard platform ceiling on prompt length, in characters, where one is
-   * published. Undefined means no documented cap, so nothing is enforced.
-   */
-  promptCharLimit?: number;
 }
 
 export interface ModelCapabilities extends AuthoringLimits {
@@ -194,8 +178,6 @@ export interface ModelCapabilities extends AuthoringLimits {
 
 /** Model ids observed in the wild, for docs/scaffolding. Lookup does not need them. */
 export const MODEL_IDS = {
-  /** MiniMax H3, released 2026-07-31. Direct v2 API id, not a broker's. */
-  minimaxH3: "MiniMax-H3",
   seedance10Pro: "seedance-1-0-pro-250528",
   seedance15Pro: "seedance-1-5-pro-251215",
   seedance20: "dreamina-seedance-2-0-260128",
@@ -230,7 +212,7 @@ export const MODEL_IDS = {
  * quote against the real bill and self-correct the registry (measured twice at
  * 0% drift: 648,900 billed against 648,000 estimated for a 30s 720p act). The
  * Gateway returns no usage block, so `--max-cost` becomes a quote nothing
- * verifies, exactly as documented for MiniMax H3. Ark is also the one route
+ * verifies. Ark is also the one route
  * whose `payloadHash` is a literal record of the wire body for a paid
  * generation. `bytedance/seedance-2.5` remains available by naming it.
  */
@@ -369,52 +351,6 @@ const SEEDANCE_25_AUTHORING: AuthoringLimits = {
 };
 
 /**
- * MiniMax H3 authoring envelope. It binds references by ordinal exactly as 2.5
- * does (`@Image N` counted per media type, in authored order), but its frame
- * and reference modes are mutually exclusive like 2.0's, and the docs recommend
- * URL input with a 64 MB body ceiling rather than inlined media. The 7000 is a
- * hard platform cap in CHARACTERS, unlike every other limit here.
- */
-const MINIMAX_H3_AUTHORING: AuthoringLimits = {
-  framesExcludeReferences: true,
-  framesRequireAdaptiveRatio: false,
-  inlineAudioRefs: false,
-  ordinalBindingIdiom: true,
-  promptCharLimit: 7000,
-  promptWordLimit: 400,
-  softReferenceLimit: 9,
-};
-
-/** CONFIRMED from the v2 docs: integer 4-15s. No auto. */
-const MINIMAX_H3_DURATIONS: DurationSupport = {
-  auto: false,
-  kind: "range",
-  max: 15,
-  min: 4,
-};
-
-/**
- * CONFIRMED per-file caps from the v2 docs, with a documented 12-file total
- * across all types that this per-role table cannot express (see
- * `validateShotAgainstModel`, which checks roles independently).
- */
-const MINIMAX_H3_REFERENCE_SLOTS: ReferenceSlots = {
-  first_frame: 1,
-  last_frame: 1,
-  reference_audio: 3,
-  reference_image: 9,
-  reference_video: 3,
-};
-
-/**
- * Video generation is documented at 5 RPM. Concurrency is NOT published, and
- * "not specified" is not "unlimited", so this is a deliberately conservative
- * 3: at that width the initial burst cannot breach 5 RPM on the create route,
- * and multi-minute tasks then trickle well under it.
- */
-const MINIMAX_H3_LIMITS: RateLimits = { concurrency: 3, rpm: 5 };
-
-/**
  * Last-resort per-token rate for a Seedance model whose breakdown we do not
  * have. It is the DEAREST published rate, because the only safe way to be wrong
  * about a bill is expensively. Same reasoning as
@@ -448,9 +384,9 @@ const MINI_USD_PER_MTOKEN_WITH_VIDEO = 2.1;
 /**
  * Last-resort per-second rate for a per-second model whose registry entry
  * prices no resolution at all. That is a bug in this file, and the only safe
- * way to be wrong about it is expensively.
+ * way to be wrong about it is expensively, so this is Veo 3.1's rate.
  */
-const DEAREST_KNOWN_USD_PER_SECOND = 0.13;
+const DEAREST_KNOWN_USD_PER_SECOND = 0.4;
 
 /** CONFIRMED for the individual account tier. Enterprise gets 600 rpm / 10 concurrent. */
 const INDIVIDUAL_LIMITS: RateLimits = { concurrency: 3, rpm: 180 };
@@ -586,40 +522,6 @@ const VEO_31_ENTRIES: Record<string, RegistryEntry> = {
  * validation, or cost code needs to change.
  */
 export const MODEL_REGISTRY: Readonly<Record<string, RegistryEntry>> = {
-  "minimax-h3": {
-    ...MINIMAX_H3_AUTHORING,
-    aspectRatios: ASPECT_RATIOS,
-    // Native stereo audio (score, dialogue, foley) is generated jointly with
-    // the picture and cannot be switched off, so `generate_audio: false` is
-    // meaningless here and `validateShotAgainstModel` warns that it is ignored.
-    audio: "always",
-    billing: {
-      // First 5 reference images free, then $0.04 each.
-      freeReferenceImages: 5,
-      // Flat per SECOND of output, not per token: unlike Seedance this does
-      // not scale with frame area, which is how 2K here undercuts 720p there.
-      kind: "perSecond",
-      // The docs give the per-task minimum as "the cheapest valid request",
-      // which is ambiguous: 768P x 4s is $0.32, but 768P is reportedly closed
-      // beta, so on most accounts the cheapest REACHABLE request is 2K x 4s at
-      // $0.52. Quote the higher one. Over-quoting a floor is survivable;
-      // under-quoting it is a bill, and this is the guard `--max-cost` leans on.
-      minimumTaskUsd: 0.52,
-      usdPerExtraReferenceImage: 0.04,
-      // Official paygo page. Several third-party trackers list 768P at $0.09;
-      // if a bill ever disagrees, that discrepancy is the first thing to check.
-      usdPerSecondByResolution: { "2k": 0.13, "768p": 0.08 },
-    },
-    confidence: "inferred",
-    durations: MINIMAX_H3_DURATIONS,
-    fps: DEFAULT_FPS,
-    limits: MINIMAX_H3_LIMITS,
-    notes:
-      "Direct MiniMax v2 API. 768P is reportedly closed beta, so budget on 2K. H3 is unavailable in the UK, EU, US, and South Korea, and a wrong-region key fails as a confusing `1004 not authorized`. Confidence stays `inferred` until a live create-task succeeds.",
-    provider: "minimax",
-    referenceSlots: MINIMAX_H3_REFERENCE_SLOTS,
-    resolutions: ["768p", "2k"],
-  },
   ...VEO_31_ENTRIES,
   "seedance-1-0-pro": {
     ...SEEDANCE_20_AUTHORING,
@@ -685,9 +587,6 @@ export const MODEL_REGISTRY: Readonly<Record<string, RegistryEntry>> = {
     maxInputVideoSeconds: 15,
     provider: "ark",
     referenceSlots: SEEDANCE_REFERENCE_SLOTS,
-    // NOT `RESOLUTIONS`: 768p and 2k belong to MiniMax H3, and advertising them
-    // here let a film author a resolution Seedance rejects, which costs a run
-    // to find out.
     resolutions: ["480p", "720p", "1080p", "4k"],
   },
   "seedance-2-0-fast": {
@@ -811,11 +710,10 @@ export const MODEL_REGISTRY: Readonly<Record<string, RegistryEntry>> = {
  * so one registry entry covers BytePlus, Volcengine, and bare ids.
  */
 /** Explicit `provider:` prefixes, stripped before anything else so that
- * `minimax:MiniMax-H3` and a bare `MiniMax-H3` resolve to the same registry
- * entry. Without this a prefixed id would miss the registry entirely and fall
- * through to the permissive fallback, which for a per-second model means a
- * $0.00 quote. */
-const PROVIDER_PREFIX = /^(?:aisdk|ark|minimax):/u;
+ * `ark:dreamina-seedance-2-5-260628` and the bare id resolve to the same
+ * registry entry. Without this a prefixed id would miss the registry entirely
+ * and be quoted on the permissive fallback. */
+const PROVIDER_PREFIX = /^(?:aisdk|ark):/u;
 /**
  * The `<vendor>/` segment of a bridged id. Stripped so a family key stays a
  * plain model name, the same way the Seedance vendor prefixes are stripped:

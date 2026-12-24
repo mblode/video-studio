@@ -67,10 +67,9 @@ commands.
   gets sent. So review the diff, then generate the new sheets. `castPrompt` is
   rewritten wholesale on every run — hand-edit `characters.json`, never the
   block. `vs cast sync --check` writes nothing and exits non-zero on drift.
-- **A keyframed shot gets the cast block as text only.** Every Seedance and
-  MiniMax H3 refuse a `first_frame` mixed with reference images, so
-  sync does not bind the sheet there — it is per shot, so the same character can
-  bind by ordinal in a reference-mode shot and by text in the keyframed one
+- **A keyframed shot gets the cast block as text only.** Every Seedance
+  refuses a `first_frame` mixed with reference images, so sync does not bind
+  the sheet there — it is per shot, so the same character can bind by ordinal in a reference-mode shot and by text in the keyframed one
   beside it. A character bound nowhere gets no sheet generated, and sync
   says so rather than billing you for an image nothing references.
 - **A plain `vs stitch` with no `--music`/`--narration` is an SFX-only cut and

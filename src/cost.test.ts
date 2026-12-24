@@ -16,8 +16,8 @@ import {
 import { MODEL_IDS } from "./models.js";
 
 const STANDARD = "dreamina-seedance-2-0-260128";
-/** The only per-second-billed model in the registry. */
-const PER_SECOND = "MiniMax-H3";
+/** A per-second-billed model. */
+const PER_SECOND = "aisdk:google/veo-3.1-fast-generate-preview";
 
 describe("frameSize", () => {
   it("matches the dimensions in the docs' worked examples", () => {
@@ -221,105 +221,72 @@ describe("per-second billing", () => {
   // between an unattended `--yes` run and a real bill.
   it("never quotes a per-second model at zero", () => {
     const estimate = estimateClip({
-      duration: 15,
+      duration: 8,
       modelId: PER_SECOND,
-      resolution: "2k",
+      resolution: "1080p",
     });
     expect(estimate.usd).toBeGreaterThan(0);
   });
 
   it("prices the published rates exactly", () => {
-    // 15s at 2K is the worked example on the provider's own pricing page.
     expect(
-      usdForClip({ duration: 15, modelId: PER_SECOND, resolution: "2k" })
-    ).toBeCloseTo(1.95, 2);
+      usdForClip({ duration: 8, modelId: PER_SECOND, resolution: "1080p" })
+    ).toBeCloseTo(0.8, 2);
     expect(
-      usdForClip({ duration: 15, modelId: PER_SECOND, resolution: "768p" })
-    ).toBeCloseTo(1.2, 2);
+      usdForClip({
+        duration: 8,
+        modelId: "aisdk:google/veo-3.1-generate",
+        resolution: "720p",
+      })
+    ).toBeCloseTo(3.2, 2);
   });
 
   it("does not scale with frame area the way token billing does", () => {
-    // The whole reason a per-second 2K clip can undercut a token-billed 720p
-    // one: 2K is 3.5x the pixels of 768P but only 1.6x the price.
-    const cheap = usdForClip({
-      duration: 10,
+    // 1080p is 2.25x the pixels of 720p at the same price.
+    const small = usdForClip({
+      duration: 8,
       modelId: PER_SECOND,
-      resolution: "768p",
+      resolution: "720p",
     });
-    const dear = usdForClip({
-      duration: 10,
+    const large = usdForClip({
+      duration: 8,
       modelId: PER_SECOND,
-      resolution: "2k",
+      resolution: "1080p",
     });
-    expect(dear / cheap).toBeLessThan(2);
-  });
-
-  it("applies the per-task minimum to a clip priced below it", () => {
-    // 4s at 768P prices at 4 x $0.08 = $0.32, but the provider's per-task floor
-    // is the cheapest REACHABLE request (2K x 4s = $0.52), so the floor wins.
-    // Asserting the sum here instead would lock in a 38% under-quote.
-    expect(
-      usdForClip({ duration: 4, modelId: PER_SECOND, resolution: "768p" })
-    ).toBeCloseTo(0.52, 2);
-    // ...and does not inflate anything already above it.
-    expect(
-      usdForClip({ duration: 15, modelId: PER_SECOND, resolution: "768p" })
-    ).toBeCloseTo(1.2, 2);
-  });
-
-  it("charges reference images past the free allowance, and only past it", () => {
-    const base = usdForClip({
-      duration: 10,
-      modelId: PER_SECOND,
-      resolution: "2k",
-    });
-    const withFive = usdForClip({
-      duration: 10,
-      modelId: PER_SECOND,
-      referenceImages: 5,
-      resolution: "2k",
-    });
-    const withEight = usdForClip({
-      duration: 10,
-      modelId: PER_SECOND,
-      referenceImages: 8,
-      resolution: "2k",
-    });
-    expect(withFive).toBeCloseTo(base, 6);
-    expect(withEight).toBeCloseTo(base + 3 * 0.04, 6);
+    expect(large).toBeCloseTo(small, 6);
   });
 
   it("bills input video seconds at the output rate", () => {
     const alone = usdForClip({
       duration: 10,
       modelId: PER_SECOND,
-      resolution: "2k",
+      resolution: "1080p",
     });
     const conditioned = usdForClip({
       duration: 10,
       inputVideoSeconds: 5,
       modelId: PER_SECOND,
-      resolution: "2k",
+      resolution: "1080p",
     });
-    expect(conditioned).toBeCloseTo(alone + 5 * 0.13, 6);
+    expect(conditioned).toBeCloseTo(alone + 5 * 0.1, 6);
   });
 
   it("reports no tokens, and formats without a token clause", () => {
     const estimate = estimateClip({
-      duration: 15,
+      duration: 8,
       modelId: PER_SECOND,
-      resolution: "2k",
+      resolution: "1080p",
     });
     expect(estimate.tokens).toBe(0);
-    // "0K tokens ≈ $1.95" reads as a broken estimate, not a billing scheme.
-    expect(formatEstimate(estimate.tokens, estimate.usd)).toBe("$1.95");
+    // "0K tokens ≈ $0.80" reads as a broken estimate, not a billing scheme.
+    expect(formatEstimate(estimate.tokens, estimate.usd)).toBe("$0.80");
   });
 
   it("still enforces --max-cost, which is the point of all of the above", () => {
     const estimate = estimateClip({
-      duration: 15,
+      duration: 8,
       modelId: PER_SECOND,
-      resolution: "2k",
+      resolution: "1080p",
     });
     expect(checkCostCeiling(estimate, 0.5).allowed).toBe(false);
     expect(checkCostCeiling(estimate, 5).allowed).toBe(true);
@@ -327,13 +294,13 @@ describe("per-second billing", () => {
 
   it("totals a mixed-provider run across both billing schemes", () => {
     const total = estimateClips([
-      { duration: 15, modelId: PER_SECOND, resolution: "2k" },
+      { duration: 8, modelId: PER_SECOND, resolution: "1080p" },
       { duration: 8, modelId: STANDARD, resolution: "720p" },
     ]);
     const perSecond = estimateClip({
-      duration: 15,
+      duration: 8,
       modelId: PER_SECOND,
-      resolution: "2k",
+      resolution: "1080p",
     });
     const tokenBilled = estimateClip({
       duration: 8,

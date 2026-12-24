@@ -59,7 +59,7 @@ async function refreshManifest(
     return manifest;
   }
   // Routed PER ENTRY off the model recorded at submit time, not off one Ark
-  // client for the whole film. A MiniMax or bridged task id sent to BytePlus
+  // client for the whole film. A bridged task id sent to BytePlus
   // comes back as a baffling 4xx, and a film that changed `film.model` between
   // passes has entries belonging to two different backends at once. Legacy
   // entries without recorded identity fail closed below: guessing a backend
@@ -303,7 +303,7 @@ export async function runStatus(
   if (positional && !looksLikeShotsFile(positional)) {
     // A bare task id carries no film, so there is no recorded model to route
     // off and this assumes Ark. Pass the shots file instead of the id to look
-    // up a MiniMax or bridged task.
+    // up a bridged task.
     const client = createArkClient();
     const task = await client.getTask(positional);
     line(JSON.stringify(task, null, 2));
