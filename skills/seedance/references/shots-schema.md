@@ -12,8 +12,7 @@ Pin `"model": "dreamina-seedance-2-0-260128"` for 2.0's rules, or
 `"model": "bytedance/seedance-2.5"` to run 2.5 through Vercel AI Gateway.
 
 Two worked, lint-clean files to read alongside this, both the same story:
-`examples/shots-2-5.json` (2.5, two 30s acts: a pure ordinal-bound pack, then
-the mixed mode with a `first_frame` at `@Image 1`) and
+`examples/shots-2-5.json` (2.5, two 30s acts, each an ordinal-bound pack) and
 `films/lighthouse/shots.json` plus `films/lighthouse/stills.json` (2.0, twelve
 8s shots, and the complete pipeline end to end).
 
@@ -122,8 +121,7 @@ prompt — the documented order of binding block, plan, invariants.
 Cast references are **appended after** every hand-authored reference, never
 inserted, and a reference that already points at the sheet's path is **adopted
 in place** rather than duplicated. That is what guarantees an `@Image 2` you
-typed still means the same reference after a sync, and that a frame role keeps
-`@Image 1` — and it is how you migrate a hand-authored film: point the
+typed still means the same reference after a sync — and it is how you migrate a hand-authored film: point the
 reference you already have at `<stills>/char-<id>.png`, add `cast`, and nothing
 renumbers. Run `vs cast sync --check` in CI: it writes nothing and exits
 non-zero on drift.
@@ -246,14 +244,11 @@ A `references[]` entry has `type` (`image`, `video`, `audio`), `url`, and
 - **Frame mode:** `first_frame`, `last_frame`. Images only. They pin the
   literal opening or closing frame.
 
-**On Seedance 2.5 the two modes combine.** 2.5's own R2V demos bind a scene
-reference alongside per-subject references, so a `first_frame` plus a
-`reference_image` pack loads and submits. Put the frame role **first** in the
-array (hard rule 2 below). On 2.0-family the two modes are mutually exclusive
-and mixing them is a load-time error.
+**A shot uses one mode or the other.** They are mutually exclusive on every
+Seedance and on MiniMax H3, and mixing them is a load-time error.
 
-**Ceilings.** Seedance 2.5 product allows **30 images / 10 video / 10 audio**
-(50 total). Seedance 2.0 platform hard-caps at **9 / 3 / 3**, enforced as an
+**Ceilings.** Seedance 2.5 and 2.6 allow **30 images / 10 video / 10 audio**
+(50 total), and both Flash models 10 / 5 / 5. Seedance 2.0 platform hard-caps at **9 / 3 / 3**, enforced as an
 error by `validateShotAgainstModel`. The lint soft-warns above **16 total
 references on 2.5** and **5 on 2.0**. The ceiling is not a target: an 8-14 image pack is the design idiom, and quality drops well
 before 30.
@@ -286,10 +281,8 @@ uses the wrong reference for the wrong job and looks like a model failure.
    `[video, image, image]`, `@Image 1` is the **second** array entry and
    `@Video 1` is the first. Images, video, and audio each number from 1.
 2. **A frame role consumes an image ordinal.** `first_frame` and `last_frame`
-   are `image_url` items on the wire. A shot with a `first_frame` plus two
-   `reference_image` entries has its keyframe at `@Image 1` and its packs at
-   `@Image 2` and `@Image 3`. Put the frame role first in `references[]` so the
-   packs start at 2 and stay there; the lint warns when it is not first.
+   are `image_url` items on the wire. A shot with both, in that order, has its
+   opening frame at `@Image 1` and its closing frame at `@Image 2`.
 3. **The array is never reordered.** `buildTaskPayload` emits the text item
    first, then references in authored order, exactly as written. Authored order
    is the contract.
@@ -300,14 +293,12 @@ uses the wrong reference for the wrong job and looks like a model failure.
 
 ## Hard rules (enforced)
 
-1. **Frame mode XOR reference mode, on 2.0-family only.** On
-   `seedance-2-0`, `-fast`, `-mini` and the 1.x entries, a shot with a
-   `first_frame` or `last_frame` may carry no `reference_*` entries: the two
-   modes are mutually exclusive there, so carry likeness in the prompt text
-   instead. **On Seedance 2.5 both are allowed** and the shot loads.
-2. **On 2.5, a frame role goes first in `references[]`.** Not a load error, a
-   lint warning, but treat it as a rule: it is what keeps `@Image 2` meaning
-   what you think it means.
+1. **Frame mode XOR reference mode.** A shot with a `first_frame` or
+   `last_frame` may carry no `reference_*` entries. Carry likeness in the prompt
+   text instead, or make every image a `reference_image`.
+2. **On 2.5 and 2.6, a shot with a frame role sets `ratio: "adaptive"`.** Refused
+   on 2.6 and warned on 2.5 at generate. Ark accepts any other ratio at submit,
+   then fails the task with `InvalidParameter.TaskTypeConstraint`.
 3. **At most one `first_frame` and one `last_frame`** per shot.
 4. **Unique ids** per file, matching `[a-z0-9_-]+` case-insensitive.
 5. **Card `after`** must be `"start"`, `"end"`, or an existing shot id.
@@ -318,8 +309,8 @@ uses the wrong reference for the wrong job and looks like a model failure.
    20 MB is an error.
 7. **`first_frame`/`last_frame` must be images.**
 8. **Duration** is an integer 4-30 (schema), or `-1`. Per-model caps are
-   enforced at generate: 2.0-family refuses >15s as an error; 2.5 accepts 30
-   and reports `-1` as a warning, because its console card does not list auto.
+   enforced at generate: 2.0-family refuses >15s as an error; 2.5 and 2.6
+   accept 30.
 9. **Unknown keys are rejected**, everywhere. `cameraFixxed` is an error, not
    a silent no-op.
 
@@ -341,7 +332,6 @@ uses the wrong reference for the wrong job and looks like a model failure.
 | 20s or longer on 2.5 with no **timestamp** plan **M** | `Shot N:` orders the beats but says nothing about rhythm, so past 20s the model invents the pacing between them. Only a timestamp range or `[0:00` bracket clears this one |
 | Prompt binds an ordinal the shot does not carry | `@Image 3` on a two-image shot points at nothing. Remember ordinals count per media type. Every model |
 | References supplied but never bound by ordinal **M** | 2.5, 2 or more references. Name each one's single job or the model averages them together |
-| Frame role is not the first reference **M** | 2.5 mixed mode. The frame role consumes an image ordinal, so the packs shift under you |
 | `cameraFixed` with an image reference | Rejected in image-to-video mode. Lock the camera in the prompt instead |
 | `film.draftModel` cannot render every shot | `vs generate --draft` will **refuse** the film. A 30s 2.5 film with a 2.0-fast draft model hard-fails, because 2.0-fast is documented at 4-15s and a documented mismatch is an error. Unset `film.draftModel` |
 
@@ -359,23 +349,22 @@ uses the wrong reference for the wrong job and looks like a model failure.
 - **Aspect ratios:** `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `adaptive`.
   `adaptive` derives the frame from the reference image, so it has no numeric
   value: cost estimation falls back to an explicit ratio and `vs review` skips
-  the aspect check. **A `first_frame` or `last_frame` role forces `adaptive`
-  provider-side whatever you author here**, and the output takes the keyframe
-  image's ratio, so a 9:16 shot anchored in frame mode needs a 9:16 keyframe
-  still. Video edit forces both `adaptive` and `duration: -1`.
+  the aspect check. **A shot with a frame role needs `adaptive` on 2.5 and 2.6**
+  (hard rule 2), and the output takes the keyframe image's ratio, so a 9:16 shot
+  anchored in frame mode needs a 9:16 keyframe still. Video edit needs both
+  `adaptive` and `duration: -1`.
 - **Resolution:** `480p`, `720p`, `1080p`, `4k`. Generate at 720p and upscale
   for delivery; the reasoning and the 4K rate-limit trap are in
   `../../vs/references/models.md`.
 - **Duration:** integer 4-30 (schema), or `-1`. Seedance 2.0 still refuses
-  >15s at generate; 2.5 allows up to 30 and does not list auto.
+  >15s at generate; 2.5 and 2.6 allow up to 30.
 - **Transition:** 0.05 to 2 seconds.
 
-Per-model support is narrower than these wire enums: the `fast` and `mini`
-models are 480p/720p only, and 2.5's console card lists 480p/720p. `src/models.ts`
-is the authority, and `validateShotAgainstModel` refuses documented mismatches
-at generate. On 2.5 the registry entry is `confidence: "inferred"` until a live
-create-task succeeds, so a mismatch there (a 1080p request, `-1`) is reported as
-a **warning** and the request still goes out.
+Per-model support is narrower than these wire enums: `fast`, `mini` and 2.5
+Flash are 480p/720p only, for example, and 2.6 has no 480p. `src/models.ts` is
+the authority, and `validateShotAgainstModel` refuses documented mismatches at
+generate. The 2.5 entry is `confidence: "inferred"`, so a mismatch there is
+reported as a **warning** and the request still goes out.
 
 ## Validate
 

@@ -25,9 +25,12 @@ export type AspectRatio = (typeof ASPECT_RATIOS)[number];
  * `{w}:{h}`, so authoring `adaptive` here would send a string the API cannot
  * read. Refusing it at load time beats a confusing 400 mid-run.
  */
-export const STILL_ASPECT_RATIOS = ASPECT_RATIOS.filter(
-  (ratio): ratio is Exclude<AspectRatio, "adaptive"> => ratio !== "adaptive"
-);
+export const isFixedRatio = (
+  ratio: AspectRatio | undefined
+): ratio is Exclude<AspectRatio, "adaptive"> =>
+  ratio !== undefined && ratio !== "adaptive";
+
+export const STILL_ASPECT_RATIOS = ASPECT_RATIOS.filter(isFixedRatio);
 
 export type StillAspectRatio = (typeof STILL_ASPECT_RATIOS)[number];
 
@@ -49,10 +52,9 @@ export const ASPECT_RATIO_VALUE: Record<AspectRatio, number | undefined> = {
 
 /**
  * Seedance `resolution` enum (short side of the frame). The API default is
- * 1080p; we draft at 480p (~5x fewer tokens) and run finals at 720p/1080p.
- * CONFIRMED from the ModelArk docs: standard Seedance 2.0 supports 480p-4K,
- * the `fast` and `mini` variants only 480p/720p (per-model support lives in
- * src/models.ts, which is the authority; this list is just the wire enum).
+ * 720p on every Seedance 2.x model (ModelArk doc 1520757). Per-model support
+ * lives in src/models.ts, which is the authority; this list is just the wire
+ * enum.
  */
 export const RESOLUTIONS = [
   "480p",
@@ -63,7 +65,7 @@ export const RESOLUTIONS = [
   "4k",
 ] as const;
 export type Resolution = (typeof RESOLUTIONS)[number];
-export const DEFAULT_RESOLUTION: Resolution = "1080p";
+export const DEFAULT_RESOLUTION: Resolution = "720p";
 export const DRAFT_RESOLUTION: Resolution = "480p";
 
 /**
@@ -159,7 +161,7 @@ export interface Shot {
   prompt: string;
   duration?: number;
   ratio?: AspectRatio;
-  /** Short-side resolution; defaults to the film default (1080p). A draft run forces 480p. */
+  /** Short-side resolution; defaults to the film default, then the API's (720p). A draft run forces 480p. */
   resolution?: Resolution;
   /**
    * Lock the camera (`camera_fixed: true`). Use on locked-camera shots (the
@@ -231,7 +233,7 @@ export interface TitleCard {
 export interface FilmDefaults {
   ratio: AspectRatio;
   duration: number;
-  /** Unset = let the API use its own default (1080p); set to force a resolution. */
+  /** Unset = let the API use its own default (720p); set to force a resolution. */
   resolution?: Resolution;
   cameraFixed: boolean;
   generateAudio: boolean;

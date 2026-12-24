@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { cancel, intro, isCancel, text } from "@clack/prompts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_VIDEO_MODEL, validateShotAgainstModel } from "../models.js";
 import { lintShotsFile, loadShotsFile, loadStillsFile } from "../shots.js";
 import { assertInteractive } from "./context.js";
 import { runInit } from "./init.js";
@@ -41,6 +42,23 @@ describe("runInit", () => {
     const stills = await loadStillsFile(join(dir, "stills.json"));
     // one literal keyframe still per scaffolded shot
     expect(stills.stills).toHaveLength(2);
+  });
+
+  it("scaffolds shots the default model accepts, at the film's own shape", async () => {
+    const dir = await tmpFilm();
+    await runInit(dir, { force: false, ratio: "9:16", yes: true });
+
+    const file = await loadShotsFile(join(dir, "shots.json"));
+    for (const shot of file.shots) {
+      expect(
+        validateShotAgainstModel(DEFAULT_VIDEO_MODEL, {
+          ...file.film.defaults,
+          ...shot,
+        })
+      ).toEqual([]);
+    }
+    const stills = await loadStillsFile(join(dir, "stills.json"));
+    expect(stills.ratio).toBe("9:16");
   });
 
   it("scaffolds a recipe that satisfies the final-cut evidence gates", async () => {

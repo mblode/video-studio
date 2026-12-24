@@ -7,7 +7,8 @@ import {
   stillSegmentArgs,
   targetDimensions,
 } from "./animatic.js";
-import type { Shot } from "./types.js";
+import { filmFrame } from "./commands/stitch.js";
+import type { Shot, ShotsFile } from "./types.js";
 
 describe("targetDimensions", () => {
   it("pins the height for a landscape ratio", () => {
@@ -95,5 +96,25 @@ describe("shotDuration", () => {
 
   it("uses the shot duration when set", () => {
     expect(shotDuration({ duration: 12, id: "s", prompt: "p" }, 8)).toBe(12);
+  });
+});
+
+describe("filmFrame", () => {
+  const shot = { id: "a", prompt: "x" };
+
+  it("frames an all-adaptive film at 16:9 instead of NaN", () => {
+    const { ratio } = filmFrame({
+      film: { defaults: { ratio: "adaptive" }, title: "t" },
+      shots: [shot],
+    } as unknown as ShotsFile);
+    expect(targetDimensions(ratio)).toEqual({ height: 720, width: 1280 });
+  });
+
+  it("takes the first fixed ratio when the default is adaptive", () => {
+    const { ratio } = filmFrame({
+      film: { defaults: { ratio: "adaptive" }, title: "t" },
+      shots: [shot, { ...shot, id: "b", ratio: "9:16" }],
+    } as unknown as ShotsFile);
+    expect(ratio).toBe("9:16");
   });
 });

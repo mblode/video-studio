@@ -5,7 +5,7 @@ description: Schema, ordinal contract, hard rules, and lint warnings for film au
 
 The CLI validates both files with zod (`src/shots.ts`). Every object is **strict** — a misspelled key is a load-time error. Always `--dry-run` first.
 
-Rules are **model-dependent**, keyed off `film.model`. A file with no `film.model` is validated as Seedance 2.5 (`bytedance/seedance-2.5`, the CLI default). Pin `"model": "dreamina-seedance-2-0-260128"` for 2.0 rules.
+Rules are **model-dependent**, keyed off `film.model`. A file with no `film.model` is validated as Seedance 2.5 (`dreamina-seedance-2-5-260628`, the CLI default). Pin `"model": "dreamina-seedance-2-0-260128"` for 2.0 rules.
 
 Worked examples:
 
@@ -85,7 +85,7 @@ One shot is one paid task.
   "film": {
     "title": "The Last Watch",
     "outputDir": "./output",
-    "model": "bytedance/seedance-2.5",
+    "model": "dreamina-seedance-2-5-260628",
     "defaults": {
       "ratio": "1:1",
       "duration": 30,
@@ -136,9 +136,11 @@ Each `references[]` entry has `type` (`image` | `video` | `audio`), `url`, and `
 | Reference | `reference_image`, `reference_video`, `reference_audio` |
 | Frame | `first_frame`, `last_frame` (images only) |
 
-On **Seedance 2.5** the modes combine — put the frame role **first** in the array. On **2.0-family** the modes are mutually exclusive.
+A shot uses one mode or the other. They are mutually exclusive on every Seedance.
 
-Ceilings: 2.5 allows 30 images / 10 video / 10 audio; 2.0 hard-caps at 9 / 3 / 3. Soft lint warns above 16 total (2.5) or 5 (2.0).
+On Seedance 2.5 and 2.6 a shot with a frame role also needs `"ratio": "adaptive"`: the output takes the shape of the frame image, and any other ratio fails after submit.
+
+Ceilings: 2.5 and 2.6 allow 30 images / 10 video / 10 audio; their Flash models 10 / 5 / 5; 2.0 hard-caps at 9 / 3 / 3. Soft lint warns above 16 total (2.5) or 5 (2.0).
 
 Local images are inlined as data URLs. Local video/audio paths require 2.5 and a 20 MB ceiling; https URLs are the supported path for video and audio.
 
@@ -147,14 +149,14 @@ Local images are inlined as data URLs. Local video/audio paths require 2.5 and a
 A 2.5 prompt binds references by ordinal (`@Image 1`, `@Video 1`). Ordinals must match what the model receives.
 
 1. **Count per media type**, not array index — in `[video, image, image]`, `@Image 1` is the second entry
-2. **A frame role consumes an image ordinal** — `first_frame` plus two packs → keyframe is `@Image 1`, packs are `@Image 2` and `@Image 3`
+2. **A frame role consumes an image ordinal** — `first_frame` then `last_frame` are `@Image 1` and `@Image 2`
 3. **The array is never reordered** — authored order is the contract
 4. **Bind every reference, and nothing missing** — unbound refs get averaged; out-of-range ordinals point at nothing
 
 ## Hard rules (enforced)
 
-1. Frame XOR reference mode on 2.0-family; both allowed on 2.5
-2. On 2.5, frame role first in `references[]` (lint if not)
+1. Frame XOR reference mode
+2. On 2.5 and 2.6, a frame role needs `ratio: "adaptive"` (refused on 2.6, warned on 2.5)
 3. At most one `first_frame` and one `last_frame` per shot
 4. Unique ids matching `[a-z0-9_-]+`
 5. Card `after` must resolve
@@ -167,7 +169,7 @@ A 2.5 prompt binds references by ordinal (`@Image 1`, `@Video 1`). Ordinals must
 
 Printed by `vs generate`; free under `--dry-run`. Fix all of them.
 
-Notable shots warnings: no image reference, no `seed`, too many references, prompt over word cap (700 on 2.5 / 400 on 2.0), ordinal mismatches, unbound references, `draftModel` envelope mismatch.
+Notable shots warnings: no image reference, no `seed`, too many references, prompt over word cap (900 on 2.5 and 2.6 / 400 on 2.0), ordinal mismatches, unbound references, `draftModel` envelope mismatch.
 
 Notable stills warnings: duplicate id, `size` on `gemini-*`, missing local reference file.
 

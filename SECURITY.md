@@ -12,7 +12,7 @@ within about a week.
 `vs` talks to paid generation APIs on your behalf, so it is worth being precise
 about where keys live and what ends up on disk.
 
-**Keys are read from the environment only.** `AI_GATEWAY_API_KEY` (default Seedance 2.5), `ARK_API_KEY` (BytePlus), and the optional
+**Keys are read from the environment only.** `ARK_API_KEY` (BytePlus, the default Seedance 2.5), `AI_GATEWAY_API_KEY` (Vercel AI Gateway), and the optional
 `GEMINI_API_KEY` and `MINIMAX_API_KEY` are loaded
 from a `.env` file or the process environment. They are never written to a
 manifest, a log line, or an error message. `.env` is gitignored. `.env.example`
@@ -49,14 +49,19 @@ with the code `task_uncertain`, and `vs generate` records the attempt in the
 manifest *before* it submits, so a crash mid-submit leaves a trace rather than
 nothing. When you see `task_uncertain`, or a shot the tool refuses to resubmit:
 
-1. Check the provider's console for a task created around that time.
-2. If its task ID and provider/model are recorded, re-run the same command to
-   re-attach. If the ID never came back, reconcile the attempt with the console
-   record first; waiting alone cannot supply the missing ID.
-3. Only if none exists, pass `--force` to submit again.
+1. Look for a task created around that time. On Ark,
+   `vs status <shots-file> --refresh` lists the ones that could match; for other
+   providers, check their console.
+2. If one matches, attach it with
+   `vs status <shots-file> --adopt <shot>=<task-id>` (Ark only), then re-run the
+   same command to collect it. `vs` never picks one for you.
+3. Only if none exists, in the console as well, pass `--force` to submit again.
 
 Passing `--force` on a shot in that state is you accepting the risk of paying
 twice, so do step 1 first.
+
+A request the provider refuses with an HTTP 4xx is different: it answered, so no
+task exists. The shot is saved as `failed` and the next run needs no `--force`.
 
 A retake starts with a fresh task identity, even when an older successful take
 remains selected. An unresolved retake takes precedence over “already complete.”

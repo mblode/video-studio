@@ -1,4 +1,5 @@
 import { lookupModel, usdPerMToken, usdPerSecond } from "./models.js";
+import type { FrameSize } from "./models.js";
 import {
   ASPECT_RATIO_VALUE,
   DEFAULT_DURATION,
@@ -36,11 +37,6 @@ const FALLBACK_RATIO_VALUE = 16 / 9;
 /** Estimate vs bill within this fraction is normal variance, not a broken model. */
 const RECONCILE_TOLERANCE = 0.15;
 
-export interface FrameSize {
-  width: number;
-  height: number;
-}
-
 function roundLongSide(value: number): number {
   // 720p/1080p/4K at 16:9 come out exact (1280, 1920, 3840) and are left alone.
   // Anything else rounds up to the next macroblock boundary. This is a DERIVED
@@ -74,7 +70,8 @@ function roundLongSide(value: number): number {
  * the pairing, `ffprobe` its width and height, and confirm the formula
  * reproduces the manifest's `tokensUsed` before writing it down. Unmeasured
  * pairings fall through to the derivation above, so treat those as provisional.
- * Notably absent: every 720p, 1080p and 4K pairing, and an explicit `1:1`.
+ * A Seedance 2.x model never gets that far: `frameSizes` in src/models.ts
+ * carries BytePlus's published table, which is consulted first.
  */
 const OBSERVED_FRAME_SIZE: Readonly<Record<string, FrameSize>> = {
   // 6 draft clips, 80,770 billed tokens each at 8.041667s.
@@ -84,16 +81,20 @@ const OBSERVED_FRAME_SIZE: Readonly<Record<string, FrameSize>> = {
 };
 
 /**
- * Pixel dimensions the model renders for a resolution/ratio pair. The short
- * side is pinned by the resolution and the long side follows the aspect.
+ * Pixel dimensions the model renders for a resolution/ratio pair: the model's
+ * published frame, else a measured one, else a derivation that pins the short
+ * side by the resolution and lets the long side follow the aspect.
  */
 export function frameSize(
   resolution: Resolution = DEFAULT_RESOLUTION,
-  ratio: AspectRatio = "16:9"
+  ratio: AspectRatio = "16:9",
+  modelId?: string
 ): FrameSize {
-  const observed = OBSERVED_FRAME_SIZE[`${resolution}|${ratio}`];
-  if (observed) {
-    return observed;
+  const known =
+    lookupModel(modelId).frameSizes?.[resolution]?.[ratio] ??
+    OBSERVED_FRAME_SIZE[`${resolution}|${ratio}`];
+  if (known) {
+    return known;
   }
   const shortSide = RESOLUTION_SHORT_SIDE[resolution];
   const value = ASPECT_RATIO_VALUE[ratio] ?? FALLBACK_RATIO_VALUE;
@@ -169,7 +170,11 @@ export interface CostEstimate {
 }
 
 export function clipTokens(spec: ClipSpec): number {
-  const { height, width } = frameSize(spec.resolution, spec.ratio);
+  const { height, width } = frameSize(
+    spec.resolution,
+    spec.ratio,
+    spec.modelId
+  );
   const fps = spec.fps ?? lookupModel(spec.modelId).fps;
   return videoTokens({
     fps,

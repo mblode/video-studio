@@ -161,6 +161,9 @@ function shotsTemplate(
         id: "s02-continuation",
         prompt:
           "A self-contained beat that cuts cleanly after the first shot. Replace with your own prompt; anchor it to its own literal keyframe.",
+        // Seedance 2.5 takes a frame shot's shape from the frame itself, so the
+        // film ratio goes on the still instead (see `stillsTemplate`).
+        ratio: "adaptive",
         references: [
           {
             role: "first_frame",
@@ -174,8 +177,9 @@ function shotsTemplate(
   };
 }
 
-function stillsTemplate(): unknown {
+function stillsTemplate(config: FilmConfigInput): unknown {
   return {
+    ...(config.ratio === "adaptive" ? {} : { ratio: config.ratio }),
     stills: [
       {
         id: "s01-key",
@@ -271,7 +275,10 @@ export async function runInit(
     shotsPath,
     `${JSON.stringify(shotsTemplate(config, Boolean(options.narrated) || (options.plannedDuration ?? 0) > 60), null, 2)}\n`
   );
-  await writeFile(stillsPath, `${JSON.stringify(stillsTemplate(), null, 2)}\n`);
+  await writeFile(
+    stillsPath,
+    `${JSON.stringify(stillsTemplate(config), null, 2)}\n`
+  );
   await writeFile(join(filmDir, "README.md"), readmeTemplate(config, dir));
   for (const [name, template] of Object.entries(REGISTERS)) {
     try {

@@ -9,6 +9,7 @@ import { cardLabel } from "./cards.js";
 import { fileReadError, VsError } from "./errors.js";
 import {
   DEFAULT_VIDEO_MODEL,
+  FRAME_ROLES,
   lookupModel,
   validateShotAgainstModel,
 } from "./models.js";
@@ -160,8 +161,6 @@ function slowMotionTermCount(text: string): number {
   }
   return total;
 }
-
-const FRAME_ROLES = new Set(["first_frame", "last_frame"]);
 
 const ratioSchema = z.enum(ASPECT_RATIOS);
 const stillRatioSchema = z.enum(STILL_ASPECT_RATIOS);
@@ -456,7 +455,7 @@ const shotsFileSchema = z
       ) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: `shot ${shot.id}: first_frame/last_frame cannot be mixed with reference_* roles on ${modelId} — frame mode and omni-reference mode are mutually exclusive on this model. Drop one mode, or move the film to a model that combines them (Seedance 2.5 does).`,
+          message: `shot ${shot.id}: first_frame/last_frame cannot be mixed with reference_* roles on ${modelId} — frame mode and omni-reference mode are mutually exclusive on this model. Keep the frame role and carry likeness in the prompt text, or make every image a reference_image and say in the prompt which one opens the shot.`,
           path: ["shots", index, "references"],
         });
       }
@@ -692,8 +691,7 @@ function lintOrdinalBinding(
 ): string[] {
   const warnings: string[] = [];
   const refs = shot.references ?? [];
-  const { framesExcludeReferences, ordinalBindingIdiom } =
-    authoringLimits(modelId);
+  const { ordinalBindingIdiom } = authoringLimits(modelId);
   const counts = referenceCountsByType(refs);
   const bound = boundOrdinals(shot.prompt);
 
@@ -725,18 +723,6 @@ function lintOrdinalBinding(
     );
   }
 
-  // Only reachable on a model that lets the two modes coexist; elsewhere the
-  // schema has already refused the file.
-  const frameRef = refs.find((ref) => FRAME_ROLES.has(ref.role));
-  const mixedMode =
-    !framesExcludeReferences &&
-    frameRef &&
-    refs.some((ref) => !FRAME_ROLES.has(ref.role));
-  if (mixedMode && refs[0] !== frameRef) {
-    warnings.push(
-      `${shot.id}: the ${frameRef.role} is not the first reference — a frame role is an image on the wire and consumes an image ordinal, so put it first and start the packs at @Image 2, or the ordinals shift under you`
-    );
-  }
   return warnings;
 }
 
@@ -840,9 +826,9 @@ function lintOneShot(shot: Shot, file: ShotsFile, modelId: string): string[] {
  *
  * Fatal rather than merely lossy: `resolveReferenceUrl` reads the file to inline
  * it, so a missing plate is an ENOENT at submit. It has to be a PRE-FLIGHT check
- * because of where that lands. Shots submit one at a time, and on Seedance 2.5
- * concurrency is 1 whatever `--concurrency` says, so a six-act film with a
- * missing plate in act 2 bills act 1 in full before it discovers the problem.
+ * because of where that lands. The run submits up to its concurrency limit, so a
+ * six-act film with a missing plate in act 5 bills the acts before it in full
+ * before it discovers the problem.
  * `--dry-run` was silent here because dry-run skips the inline read that fails.
  */
 function missingReferences(
@@ -860,7 +846,7 @@ function missingReferences(
         !existsSync(resolve(shotsDir, ref.url))
       ) {
         warnings.push(
-          `${shot.id}: reference "${ref.url}" is not on disk — this shot cannot be submitted, and on a serial model the shots before it are billed before the run reaches it`
+          `${shot.id}: reference "${ref.url}" is not on disk — this shot cannot be submitted, and the shots before it are billed before the run reaches it`
         );
       }
     }

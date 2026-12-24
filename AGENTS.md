@@ -62,20 +62,21 @@ it, delete it.
   while making every internal rename a public break.
 - **`resolution` is only emitted when explicitly set.** The API's own example
   omits it, so an unconfigured final sends the original body and can't trip an
-  unknown-field reject. `DEFAULT_RESOLUTION` stays `1080p` because it models
-  what the API does when the field is absent, which is what keeps a cost
-  estimate for an unconfigured film honest.
+  unknown-field reject. `DEFAULT_RESOLUTION` is `720p` because it models what
+  the API does when the field is absent, which is what keeps a cost estimate
+  for an unconfigured film honest.
 - **Cost estimates come from the official token formula**
-  (`duration × w × h × fps / 1024`), not a per-second rate. Watch the 4K trap:
+  (`duration × w × h × fps / 1024`), not a per-second rate. A tier is a pixel
+  budget, not a short side (720p at 1:1 is 960x960), so width and height come
+  from BytePlus's published table, `frameSizes` in `src/models.ts`. Watch the 4K trap:
   its per-token rate is *lower* than 1080p, but it burns about 4x the tokens, so
   a flat $/sec estimate is wrong by up to 5x across the range. Real
   `usage.completion_tokens` is written back to the manifest so estimates
   self-correct; the original calibration was 22,446,900 tokens over 101 calls.
 - **The Seedance rates in `src/models.ts` are per resolution, not one number.**
-  BytePlus publishes only a range ($3.5-$7.7/M without video input, $2.1-$4.7
-  with it); the breakdown is 2.0 at 7.0 (480p/720p), 7.7 (1080p), 4.0 (4K),
-  fast at 5.6, mini at 3.5. A single flat rate over-quotes 4K by ~93%, which is
-  safe but makes `--max-cost` refuse runs that are affordable. A ratchet test
+  They are BytePlus list prices, tabled in the vs skill's
+  `references/models.md`. A flat rate over-quotes 4K by more than double, which
+  is safe but makes `--max-cost` refuse runs that are affordable. A ratchet test
   asserts every rate table prices exactly the resolutions its model accepts.
 - **A shot binding a reference video is quoted as a RANGE.** The provider bills
   the input's duration too and a remote clip's length is unknowable up front, so
@@ -83,8 +84,9 @@ it, delete it.
   `maxInputVideoSeconds` worst case, at the cheaper with-video rate).
   `--max-cost` is checked against `usdMax`; a ceiling enforced on the low end is
   not a ceiling.
-- **Never re-submit an in-flight task.** `isInFlight` re-attaches by task id.
-  4xx is never retried. Result URLs expire in about 24 hours, so `generate`
+- **Never re-submit a task that can be collected.** `canReattach` in
+  `src/commands/generate.ts` re-attaches by task id while a take is running, and
+  also when it succeeded but its file never reached the disk. Result URLs expire in about 24 hours, so `generate`
   downloads immediately, and the URL is dropped from the manifest once the file
   is on disk (it is presigned and carries the provider's access key id).
 - **A POST is never replayed after an ambiguous failure.** Every POST this CLI
@@ -94,8 +96,14 @@ it, delete it.
   taken the job. Only 429 (rejected at the gate) and connect-phase errors
   (`ECONNREFUSED`, `ENOTFOUND`, ...) are replayed. `vs generate` also writes the
   manifest entry BEFORE it spends, and refuses to resubmit a shot whose id never
-  came back (`isUnresolved`) unless you pass `--force`. `isInFlight` cannot
-  rescue that case: there is no id to re-attach to.
+  came back (`isUnresolved`) unless you pass `--force`. There is no id to
+  re-attach to, so `vs status --refresh` lists the Ark tasks that could match
+  and `--adopt <shot>=<task-id>` attaches the one a person picks. The list reply
+  carries no prompt, so `src/lost-task.ts` narrows and must never choose.
+- **A refused POST is an answer, not an ambiguity.** `isRefusal` closes a 4xx
+  from our own client as `failed`, so the next run needs no `--force`. 408, 409
+  and 499 stay ambiguous, and so does any 4xx relayed by a bridged SDK, because
+  a gateway in the middle can report one after it has submitted.
   New attempts clear the old task id and record provider/model before the
   POST. Check unresolved latest attempts before skipping a selected completed
   take. Recovery reads the latest revision's identity, not the film's current
@@ -108,7 +116,7 @@ it, delete it.
 - **One manifest writer at a time.** Two `vs generate` runs on one film each
   save their own in-memory `tasks.json` whole, so the later save erased the
   other's freshly succeeded task id, a paid take. `generate`, `download`, `use`
-  and `status --refresh` now hold `<manifest>.lock` (created `wx`, per pass)
+  and `status --refresh`/`--adopt` now hold `<manifest>.lock` (created `wx`, per pass)
   from load to save and refuse with `film_locked` while a live pid holds it; a
   dead holder's lock is taken over with a warning. `--dry-run`, plain `status`,
   `stitch` and `review` (which writes `visual-reviews.json`, not the manifest)
@@ -150,9 +158,11 @@ it, delete it.
   estimate reconciles against the real bill. Name `bytedance/seedance-2.5` to
   opt into Vercel AI Gateway instead, or pin `dreamina-seedance-2-0-260128` for
   2.0 (`films/lighthouse` does, so the worked example stays cheap and
-  reproducible). (1) **Concurrency is 1**,
-  at every resolution, regardless of `--concurrency`. A 30s generation takes 10 to 15 minutes, so a six-act film
-  generates strictly serially over 60 to 90 minutes. (2) **Never set
+  reproducible). (1) **A `first_frame`/`last_frame` shot needs
+  `ratio: "adaptive"`** on 2.5 and 2.6. Ark accepts any other ratio at submit,
+  then fails the task with `InvalidParameter.TaskTypeConstraint`; the output
+  takes the keyframe's shape, so author the still at the film's ratio.
+  (2) **Never set
   `film.draftModel` on a 2.5 film.** `--draft` validates against `draftModel`,
   not `model`, and 2.0-fast is documented at 4-15s, so a 30s film hard-fails
   with `invalid_input` instead of drafting — and since 2.5 is now the default,
@@ -186,8 +196,8 @@ it, delete it.
 - **`@Image N` counts per media type, in authored order.** Ordinals are scoped
   to the media type, not to the `references` array, so `@Image 2` is the second
   *image*, whatever videos or audio sit between them. A `first_frame` or
-  `last_frame` reference is still an image and **consumes an image ordinal**, so
-  adding a frame role silently shifts every `@Image N` in the prompt by one.
+  `last_frame` reference is still an image and **consumes an image ordinal**,
+  so a shot with both has its closing frame at `@Image 2`.
   `lintOrdinalBinding` warns when a binding points past the end, but a binding
   that lands on the wrong image is a silent, paid-for miss. The contract is
   identical on Seedance 2.5 and MiniMax H3.
@@ -227,11 +237,10 @@ it, delete it.
   forever in CI. (3) Cast references are APPENDED after every hand-authored
   reference, never inserted, and a reference that ALREADY points at the sheet
   path is adopted in place rather than duplicated — that is what guarantees a
-  hand-typed `@Image 2` still means the same reference after a sync, that a
-  frame role keeps `@Image 1`, and that pointing an existing reference at the
-  sheet is all it takes to migrate a hand-authored film. On a model where
-  `framesExcludeReferences` is true (2.0, H3) a keyframed shot cannot carry
-  both, so it degrades to a text-only block per shot rather than writing a file
+  hand-typed `@Image 2` still means the same reference after a sync, and that
+  pointing an existing reference at the sheet is all it takes to migrate a
+  hand-authored film. On a model where `framesExcludeReferences` is true (every
+  Seedance, and H3) a keyframed shot cannot carry both, so it degrades to a text-only block per shot rather than writing a file
   that no longer loads; `films/lighthouse` is entirely that case.
 - **A stills file is a DAG, and `vs stills` now generates it in waves.** A
   keyframe that references the character sheet the same file produces is an

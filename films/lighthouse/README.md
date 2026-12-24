@@ -158,10 +158,9 @@ copying another film's shots or characters.
 KEEPER and THE RELIEF; `vs cast sync` writes each shot's `castPrompt` from it,
 so the two blocks are stated in one place instead of being retyped on every
 shot. No character sheet is generated here on purpose: every shot is keyframed
-on Seedance 2.0, which refuses a `first_frame` mixed with reference images, so
-the likeness rides in the prompt text — a sheet would be an image call nothing
-could bind. On a 2.5 film the same `characters.json` would bind sheets at
-`@Image 2` instead.
+and Seedance refuses a `first_frame` mixed with reference images, so the
+likeness rides in the prompt text — a sheet would be an image call nothing could
+bind.
 
 **Every generation is independently anchored.** Each shot has one dedicated
 `first_frame` still and matching seed. Privacy-safe variants keep versioned

@@ -44,7 +44,7 @@ On 2.5 the verbatim block and the reference pack do the same job from two
 directions. Keep both: the text survives a reference the model under-weights,
 and the reference survives a description the model reads loosely.
 
-## Anchor strategy: keyframe, pack, or both
+## Anchor strategy: keyframe or pack
 
 Decided per shot in the beat sheet, before any JSON exists.
 
@@ -57,14 +57,14 @@ retake never cascades and the whole film submits concurrently. This is what
 **OMNI PACK.** Several `reference_image` entries, each bound by ordinal to one
 job: a face, a location, the staging of one timestamp range. This is the 2.5
 idiom for a 30s act, where no single frame can hold three locations, and it is
-what act 1 of `examples/shots-2-5.json` uses. It leaves the opening composition
-to the model, so open mid-action and describe the first segment concretely.
+what `examples/shots-2-5.json` uses. It leaves the opening composition to the
+model, so open mid-action and describe the first segment concretely.
 
-**BOTH (2.5 only).** A `first_frame` for the literal opening plus a pack for the
-subjects and later staging. Put the frame role **first** in `references[]`: it
-is an image on the wire, so it takes `@Image 1` and the packs start at
-`@Image 2`. That is act 2 of `examples/shots-2-5.json`. On 2.0-family this
-combination is a load-time error.
+**Never both on one shot.** Mixing them is a load-time error on every Seedance.
+When a pack shot needs a particular opening, bind that plate as a
+`reference_image` and say in the prompt that the shot opens on it, as act 2 of
+`examples/shots-2-5.json` does. The model follows it as a reference, not as a
+locked first frame.
 
 **A character who only ever appears in frame-mode shots needs no character
 still.** That likeness lives in prompt text, so generating a sheet for it burns
@@ -72,9 +72,9 @@ an image call for nothing. A character bound as `@Image 1` across several acts
 does need one, and one sheet serves all of them.
 
 `vs cast sync` applies this rule for you. Give a character a `sheet` in
-`characters.json` and it is bound wherever it can be; on a 2.0-family or H3
-shot that already carries a frame role the two modes cannot coexist, so that
-shot gets the block as text only and sync says so. A sheet no shot ends up
+`characters.json` and it is bound wherever it can be; a shot that already
+carries a frame role cannot take a sheet as well, so that shot gets the block as
+text only and sync says so. A sheet no shot ends up
 binding is not generated at all.
 
 ### Long action across a cut
@@ -166,10 +166,8 @@ without re-rolling the composition.
   that draft model is refused rather than warned. Unset, `--draft` runs the
   film's own model at 480p with audio off, which is the cheap pass you wanted.
   `--dry-run` surfaces this before you spend anything.
-- **`defaults.resolution` is `720p`.** 2.5's console card lists 480p and 720p;
-  a 1080p request is reported as a warning (the registry entry is `inferred`)
-  and still goes out, but delivery upscaling with `vs upscale` is the intended
-  path.
+- **`defaults.resolution` is `720p`.** Go to 1080p with `vs upscale`, not by
+  generating there.
 
 ## Narration and titles
 

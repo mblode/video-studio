@@ -21,7 +21,8 @@ export interface ReviewOptions {
   note?: string;
   draft: boolean;
   dryRun: boolean;
-  frames: number;
+  /** Frames per clip. Unset samples one a second. */
+  frames?: number;
   output?: string;
 }
 

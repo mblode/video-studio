@@ -57,9 +57,8 @@ when they match the beat. Cost scales with duration times resolution: report the
 sum, then choose.
 
 Everything is **24fps**, at every resolution, which is what `vs stitch` and
-`vs narrate assemble` assume. 2.5 renders 480p, 720p or 1080p; **4K is 2.0
-only**. Generate at 720p regardless: 1080p costs 2.25x the tokens for the same
-act, and is *observed* by several people to weaken prompt adherence, apparently
+`vs narrate assemble` assume. Generate at 720p even where the model goes
+higher: 1080p costs 2.25x the tokens for the same act, and is *observed* by several people to weaken prompt adherence, apparently
 because less compute lands per frame. `vs upscale` gets to 1080p afterwards for
 free, and only on the shots that survived the edit.
 
@@ -338,9 +337,8 @@ of which spend the whole generation before you find out:
 1. **Ordinals count per media type, not per array index.** In
    `[video, image, image]`, `@Image 1` is the **second** array entry.
 2. **A frame role consumes an image ordinal.** `first_frame` and `last_frame`
-   are images on the wire, so a shot with a `first_frame` plus two
-   `reference_image` entries has its keyframe at `@Image 1` and its packs at
-   `@Image 2` and `@Image 3`. Put the frame role first in `references[]`.
+   are images on the wire, so a shot with both, in that order, has them at
+   `@Image 1` and `@Image 2`.
 
 The CLI never reorders `references[]`: authored order is what the model sees.
 The full contract, and the lints that catch a mis-binding, are in
@@ -410,11 +408,10 @@ no cap, because it argues for cutting the bindings.
 | --- | --- | --- |
 | **A, frame** | `first_frame` (optional `last_frame`) | Literal opening composition, concurrent generates, safe retakes |
 | **B, omni** | `reference_image` / `reference_video` / `reference_audio` | Likeness, style, staging, motion, mood packs |
-| **A + B** | frame role first, then the packs | 2.5 only: an exact opening frame **and** a subject pack |
 
-On 2.0-family, A and B are mutually exclusive and mixing them is a load-time
-error. On 2.5 the combination is what the R2V demos do. There is no third mode:
-a shot is anchored by the images you author, never by another shot's last frame.
+A and B are mutually exclusive on every Seedance, and mixing them is a load-time
+error. There is no third mode: a shot is anchored by the images you author,
+never by another shot's last frame.
 
 **Bind a frame role in the provider's exact words, as its own sentence.**
 `sd25-pe` mandates the literal string and forbids softening it:
@@ -433,17 +430,17 @@ camera direction in a separate sentence after it. `films/lighthouse` opens its
 shots with "The opening frame matches the provided keyframe: ..." which is both
 weakened and merged; treat that as 2.0-era phrasing rather than a template.
 
-**A frame role locks the aspect ratio and silently overrides `ratio`.** Doc
-1520757 forces `ratio` to `adaptive` for first-frame, first-and-last-frame,
-video-edit and video-extend tasks, and defines adaptive as "keep the aspect
-ratio of the output video consistent with that of the first-frame image". The
-consequence bites hardest on a vertical film: **a 9:16 shot anchored by a
-`first_frame` needs its keyframe still authored 9:16** (720x1280 or 1080x1920),
-because `"ratio": "9:16"` on the shot will not survive. Mode B has no such
-lock, so a pure `reference_image` pack is the way to set the ratio explicitly.
-Video edit also forces `duration: -1`.
+**A frame role takes the ratio from the image, not from `ratio`.** On 2.5 and
+2.6, first-frame, first-and-last-frame, video-edit and video-extend tasks accept
+only `ratio: "adaptive"` (doc 1520757); any other value fails the task after
+submit. The consequence bites hardest on a vertical film: **a 9:16 shot anchored
+by a `first_frame` needs its keyframe still authored 9:16** (720x1280 or
+1080x1920) and `"ratio": "adaptive"` on the shot. Mode B has no such lock, so a
+`reference_image` pack is the way to set the ratio explicitly. Video edit also
+needs `duration: -1`.
 
-**Ceilings:** 2.5 allows 30 images / 10 video / 10 audio; the lint soft-warns
+**Ceilings:** 2.5 and 2.6 allow 30 images / 10 video / 10 audio, and both Flash
+models 10 / 5 / 5; the lint soft-warns
 above 16 total references. 2.0 hard-caps at 9 / 3 / 3; soft-warn above 5. An
 8-14 image pack is the design idiom. The ceiling is not a target.
 

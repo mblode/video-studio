@@ -72,7 +72,7 @@ describe("planCastSync ordinals", () => {
     );
   });
 
-  it("leaves @Image 1 to a first_frame and starts the cast at 2", () => {
+  it("binds no sheet beside a first_frame on 2.5, which refuses the mix", () => {
     const result = plan(
       shotsFile([
         {
@@ -85,8 +85,10 @@ describe("planCastSync ordinals", () => {
         },
       ])
     );
-    expect(result.shots.get("a2")?.castPrompt).toContain("use @Image 2 for");
-    expect(result.shots.get("a2")?.references[0]?.role).toBe("first_frame");
+    const shot = result.shots.get("a2");
+    expect(shot?.references.map((ref) => ref.role)).toEqual(["first_frame"]);
+    expect(shot?.castPrompt).toContain("THE KEEPER is");
+    expect(shot?.castPrompt).not.toContain("@Image");
   });
 
   it("counts ordinals per media type, so a video reference does not shift images", () => {

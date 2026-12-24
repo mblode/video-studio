@@ -37,6 +37,57 @@ describe("frameSize", () => {
   });
 });
 
+describe("a model with published frame sizes", () => {
+  it("prices a 720p square at 960x960, not 720x720", () => {
+    expect(frameSize("720p", "1:1", MODEL_IDS.seedance25Ark)).toEqual({
+      height: 960,
+      width: 960,
+    });
+  });
+
+  // The "5 second, 16:9, no video input" examples on the ModelArk pricing page.
+  it.each([
+    [MODEL_IDS.seedance25Ark, "480p", 0.514],
+    [MODEL_IDS.seedance25Ark, "720p", 1.156],
+    [MODEL_IDS.seedance25Ark, "1080p", 2.843],
+    [MODEL_IDS.seedance25Ark, "4k", 4.568],
+    [MODEL_IDS.seedance26, "720p", 1.264],
+    [MODEL_IDS.seedance26, "1080p", 3.11],
+    [MODEL_IDS.seedance26, "4k", 5.054],
+    [MODEL_IDS.seedance26Flash, "480p", 0.25],
+    [MODEL_IDS.seedance26Flash, "720p", 0.508],
+    [MODEL_IDS.seedance26Flash, "1080p", 1.021],
+  ] as const)(
+    "quotes %s at %s as BytePlus does",
+    (modelId, resolution, usd) => {
+      expect(
+        Math.abs(usdForClip({ duration: 5, modelId, resolution }) - usd)
+      ).toBeLessThan(0.001);
+    }
+  );
+
+  // The top of the page's "input with video" range: 30s in, 5s out.
+  it.each([
+    [MODEL_IDS.seedance25Ark, "720p", 4.838],
+    [MODEL_IDS.seedance26, "1080p", 13.098],
+    [MODEL_IDS.seedance26Flash, "720p", 2.117],
+  ] as const)(
+    "caps %s at %s with a video bound",
+    (modelId, resolution, usd) => {
+      expect(
+        Math.abs(
+          usdCeilingForClip({
+            duration: 5,
+            modelId,
+            referenceVideos: 1,
+            resolution,
+          }) - usd
+        )
+      ).toBeLessThan(0.001);
+    }
+  );
+});
+
 describe("videoTokens", () => {
   // duration × width × height × fps / 1024, the official ModelArk formula.
   it("reproduces the documented worked examples at 24 fps", () => {

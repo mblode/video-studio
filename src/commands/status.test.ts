@@ -280,3 +280,175 @@ describe("vs status --refresh routing", () => {
     expect(client?.doStatus).toHaveBeenCalledWith("task-new");
   });
 });
+
+const at = (iso: string) => Date.parse(iso) / 1000;
+
+const manifestOf = async (shotsPath: string) =>
+  JSON.parse(
+    await readFile(join(dirname(shotsPath), "tasks.json"), "utf-8")
+  ) as {
+    entries: Record<
+      string,
+      { status: string; taskId: string; versions: { taskId: string }[] }
+    >;
+  };
+
+const adopt = (shotsPath: string, pair: string) =>
+  runStatus(shotsPath, {
+    adopt: pair,
+    draft: false,
+    refresh: false,
+    shots: shotsPath,
+  });
+
+describe("a submit that never returned its task id", () => {
+  const MODEL = "dreamina-seedance-2-5-260628";
+  const SUBMITTED = "2026-12-24T03:00:00.000Z";
+
+  const write = vi
+    .spyOn(process.stdout, "write")
+    .mockImplementation(() => true);
+  afterEach(() => {
+    write.mockClear();
+  });
+
+  const lostSubmit = (overrides: object = {}) => {
+    const attempt = {
+      ...inFlight("a", MODEL),
+      status: "submitted",
+      submittedAt: SUBMITTED,
+      taskId: "",
+      ...overrides,
+    };
+    return { ...attempt, versions: [{ ...attempt, version: 1 }] };
+  };
+
+  async function film(entries: object): Promise<string> {
+    const shotsPath = await scaffold();
+    await writeFile(
+      join(dirname(shotsPath), "tasks.json"),
+      JSON.stringify({ entries, shotsFile: shotsPath, version: 2 })
+    );
+    return shotsPath;
+  }
+
+  /** What Ark lists for the lost submit above, before any override. */
+  const listed = (id: string, overrides: object = {}) => ({
+    created_at: at("2026-12-24T03:00:02.000Z"),
+    duration: 8,
+    generate_audio: true,
+    id,
+    model: MODEL,
+    ratio: "16:9",
+    status: "running",
+    ...overrides,
+  });
+
+  async function refresh(shotsPath: string, items: object[]) {
+    const context = await import("./context.js");
+    write.mockClear();
+    vi.mocked(context.createArkClient).mockReturnValueOnce({
+      listTasks: () => Promise.resolve({ items, total: items.length }),
+    } as never);
+    await runStatus(shotsPath, {
+      draft: false,
+      refresh: true,
+      shots: shotsPath,
+    });
+    const report = JSON.parse(
+      write.mock.calls.map((call) => String(call[0])).join("")
+    ) as {
+      lostSubmits: { candidates: { id: string }[]; shotId: string }[];
+    };
+    return report.lostSubmits.map(({ candidates, shotId }) => [
+      shotId,
+      candidates.map((task) => task.id),
+    ]);
+  }
+
+  it("lists both tasks that could match and picks neither", async () => {
+    const shotsPath = await film({ a: lostSubmit() });
+    await expect(
+      refresh(shotsPath, [listed("cgt-1"), listed("cgt-2")])
+    ).resolves.toEqual([["a", ["cgt-1", "cgt-2"]]]);
+    const { entries } = await manifestOf(shotsPath);
+    expect(entries.a).toMatchObject({ status: "submitted", taskId: "" });
+  });
+
+  it.each([
+    ["created an hour earlier", { created_at: at("2026-12-24T02:00:00.000Z") }],
+    ["created an hour later", { created_at: at("2026-12-24T04:00:00.000Z") }],
+    ["on another model", { model: "dreamina-seedance-2-0-260128" }],
+    ["of another length", { duration: 30 }],
+    ["in another shape", { ratio: "9:16" }],
+    ["without audio", { generate_audio: false }],
+    ["with another seed", { seed: 7 }],
+  ])("leaves out a task %s", async (_what, difference) => {
+    const params = { ...inFlight("a", MODEL).params, seed: 42 };
+    const shotsPath = await film({ a: lostSubmit({ params }) });
+    await expect(
+      refresh(shotsPath, [
+        listed("cgt-other", { seed: 42, ...difference }),
+        listed("cgt-mine", { seed: 42 }),
+      ])
+    ).resolves.toEqual([["a", ["cgt-mine"]]]);
+  });
+
+  it("leaves out a task another take already owns", async () => {
+    const shotsPath = await film({
+      a: lostSubmit(),
+      b: { ...inFlight("b", MODEL), taskId: "cgt-b" },
+    });
+    await expect(refresh(shotsPath, [listed("cgt-b")])).resolves.toEqual([
+      ["a", []],
+    ]);
+  });
+
+  it("still reports the film when Ark cannot be listed", async () => {
+    const shotsPath = await film({ a: lostSubmit() });
+    // The module mock's default `createArkClient` throws.
+    await expect(
+      runStatus(shotsPath, { draft: false, refresh: true, shots: shotsPath })
+    ).resolves.toBeUndefined();
+  });
+
+  it("attaches the task a person names, for the next run to collect", async () => {
+    const shotsPath = await film({ a: lostSubmit() });
+    await adopt(shotsPath, "a=cgt-1");
+    const { entries } = await manifestOf(shotsPath);
+    expect(entries.a).toMatchObject({ status: "submitted", taskId: "cgt-1" });
+    expect(entries.a?.versions.map((take) => take.taskId)).toEqual(["cgt-1"]);
+  });
+
+  it("refuses to attach a task to a shot that is not missing one", async () => {
+    const shotsPath = await film({ a: inFlight("a", MODEL) });
+    await expect(adopt(shotsPath, "a=cgt-1")).rejects.toMatchObject({
+      code: "invalid_input",
+    });
+  });
+
+  it("refuses a task another take owns, or one that ran another model", async () => {
+    const shotsPath = await film({
+      a: lostSubmit(),
+      b: { ...inFlight("b", MODEL), taskId: "cgt-b" },
+    });
+    await expect(adopt(shotsPath, "a=cgt-b")).rejects.toMatchObject({
+      message: expect.stringContaining("already belongs"),
+    });
+
+    const context = await import("./context.js");
+    vi.mocked(context.createVideoModel).mockReturnValueOnce({
+      doStatus: () =>
+        Promise.resolve({
+          id: "cgt-9",
+          model: "dreamina-seedance-2-0-260128",
+          status: "running",
+        }),
+    } as never);
+    await expect(adopt(shotsPath, "a=cgt-9")).rejects.toMatchObject({
+      message: expect.stringContaining("ran dreamina-seedance-2-0"),
+    });
+    const { entries } = await manifestOf(shotsPath);
+    expect(entries.a?.taskId).toBe("");
+  });
+});

@@ -283,9 +283,18 @@ export function buildProgram(): Command {
       "./shots.json"
     )
     .option("--draft", "read the draft manifest (tasks.draft.json)", false)
-    .option("--refresh", "re-query the API for non-terminal tasks", false)
+    .option(
+      "--refresh",
+      "re-query the API for non-terminal tasks, and list the Ark tasks that could match a submit with no task id",
+      false
+    )
+    .option(
+      "--adopt <shot=task-id>",
+      "attach an Ark task to a shot whose submit never returned its id"
+    )
     .action(async (positional: string | undefined, options) => {
       await runStatus(positional, {
+        adopt: options.adopt,
         draft: options.draft,
         refresh: options.refresh,
         shots: options.shots,
@@ -556,9 +565,8 @@ export function buildProgram(): Command {
     .argument("<shots-file>", "path to shots.json")
     .option(
       "--frames <n>",
-      "frames per clip",
-      numberArgument("--frames", { integer: true, min: 1 }),
-      3
+      "frames per clip (default: one a second)",
+      numberArgument("--frames", { integer: true, min: 1 })
     )
     .option(
       "--draft",
@@ -585,7 +593,7 @@ export function buildProgram(): Command {
       await runReview(shotsFile, {
         draft: options.draft,
         dryRun: options.dryRun,
-        frames: Number(options.frames),
+        frames: options.frames,
         note: options.note,
         output: options.output,
         shot: options.shot,

@@ -117,11 +117,9 @@ count of acts, and each one carries five to seven internal beats.
 **Fewer generations is not a cheaper film, and this is the counter-intuitive
 part.** Two minutes of 720p bills exactly the same tokens whether it is fifteen
 8s clips or four 30s acts, because the token formula is per pixel-second. But
-2.5's rate is dearer (about 39% more for the same runtime), and it runs one
-task at a time against 2.0's three, so the same film takes roughly four times
-the wall clock and is strictly serial. What the longer window buys is coherence
-inside an act and far fewer retakes, not price and not speed. The budget
-conversation gets shorter, not easier. Real numbers in the vs skill's
+2.5's rate is dearer (about 53% more for the same runtime). What the longer
+window buys is coherence inside an act, not price. The budget conversation gets
+shorter, not easier. Real numbers in the vs skill's
 `references/models.md`.
 
 Title cards add real runtime on top of the summed clip durations. If the

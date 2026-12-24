@@ -1,5 +1,5 @@
 import { VsError } from "./errors.js";
-import { DEFAULT_VIDEO_MODEL, lookupModel } from "./models.js";
+import { DEFAULT_VIDEO_MODEL, FRAME_ROLES, lookupModel } from "./models.js";
 import { referenceOrdinals } from "./payload.js";
 import { sheetStillId } from "./shots.js";
 import type {
@@ -12,8 +12,6 @@ import type {
   Still,
   StillsFile,
 } from "./types.js";
-
-const FRAME_ROLES = new Set(["first_frame", "last_frame"]);
 
 /**
  * The composition line every sheet shares.
@@ -129,7 +127,7 @@ function composeSheetPrompt(
 /**
  * Whether this shot can carry cast REFERENCES at all.
  *
- * On Seedance 2.0 and MiniMax H3, frame mode and reference mode are mutually
+ * On every Seedance and MiniMax H3, frame mode and reference mode are mutually
  * exclusive and the schema refuses the mix outright, so appending a sheet to a
  * keyframed shot would write a shots.json that no longer loads. The answer is
  * not to refuse the film — every shot in `films/lighthouse` is keyframed — but
@@ -277,7 +275,7 @@ function planShot(input: {
 
   if (textOnly && resolved.some((member) => member.sheet)) {
     warnings.push(
-      `${shot.id}: keyframed on ${modelId}, which cannot mix a frame with reference images — the cast block goes in as text only. That is the intended shape for a frame-mode shot; move the film to Seedance 2.5 if you want the sheets bound as well.`
+      `${shot.id}: keyframed on ${modelId}, which cannot mix a frame with reference images — the cast block goes in as text only. That is the intended shape for a frame-mode shot; make the keyframe a reference_image if you want the sheets bound as well.`
     );
   }
 

@@ -11,7 +11,7 @@ Report security issues privately through [GitHub's private vulnerability reporti
 
 `vs` talks to paid generation APIs on your behalf.
 
-**Keys are read from the environment only.** `AI_GATEWAY_API_KEY` (default Seedance 2.5), `ARK_API_KEY` (BytePlus), and the optional `GEMINI_API_KEY` and `MINIMAX_API_KEY` are loaded from `.env` or the process environment. They are never written to a manifest, log line, or error message. `.env` is gitignored; `.env.example` is the canonical list of names.
+**Keys are read from the environment only.** `ARK_API_KEY` (BytePlus, the default Seedance 2.5), `AI_GATEWAY_API_KEY` (Vercel AI Gateway), and the optional `GEMINI_API_KEY` and `MINIMAX_API_KEY` are loaded from `.env` or the process environment. They are never written to a manifest, log line, or error message. `.env` is gitignored; `.env.example` is the canonical list of names.
 
 **Manifests are designed to be committed, and are scrubbed for that.** Each film keeps a `tasks.json` recording task ids, parameters, and status so a generation resumes on any machine. It deliberately does not retain the provider's signed result URL once a clip is downloaded — those URLs expire in about 24 hours and carry the provider's access key id in the query string.
 
@@ -39,11 +39,13 @@ Every POST creates billable work. A create-task request that fails without an an
 
 When you see `task_uncertain`, or a shot the tool refuses to resubmit:
 
-1. Check the provider's console for a task created around that time
-2. If one exists, let it finish and re-run the same command — it re-attaches
-3. Only if none exists, pass `--force` to submit again
+1. Look for a task created around that time. On Ark, `vs status <shots-file> --refresh` lists the ones that could match; for other providers, check their console
+2. If one matches, attach it with `vs status <shots-file> --adopt <shot>=<task-id>` (Ark only), then re-run the same command to collect it. `vs` never picks one for you
+3. Only if none exists, in the console as well, pass `--force` to submit again
 
 Passing `--force` in that state accepts the risk of paying twice. Do step 1 first.
+
+A request the provider refuses with an HTTP 4xx is different: it answered, so no task exists. The shot is saved as `failed` and the next run needs no `--force`.
 
 ## Scope
 

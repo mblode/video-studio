@@ -26,7 +26,7 @@ Two worked examples, the same story either way, both lint-clean in CI:
 
 | File | Shows |
 | --- | --- |
-| `examples/shots-2-5.json` | 2.5: the film as two 30s acts, timestamp plans, a pure ordinal-bound pack in act 1 and the mixed mode (`first_frame` at `@Image 1`) in act 2 |
+| `examples/shots-2-5.json` | 2.5: the film as two 30s acts, timestamp plans, each bound to an ordinal reference pack; act 2 names the plate that opens it |
 | `films/lighthouse/` | 2.0: the same film as twelve 8s shots, the complete planning ladder, keyframe-per-shot, cards, a real run |
 
 `lighthouse` is the end-to-end demo of the whole pipeline and stays the model
@@ -93,12 +93,12 @@ total does not show.
   in `shots-schema.md`.
 - **Anchor every shot to an image.** Mode A: a `first_frame` keyframe, the
   literal opening composition. Mode B: a `reference_image` pack for
-  likeness, style, staging, and motion. **On 2.5 you may combine them**, and if
-  you do, the frame role goes first so the packs start at `@Image 2`. On
-  2.0-family, mixing frame roles with `reference_*` is a schema error. A frame
-  role is declared in the provider's exact words as a standalone sentence
-  (`Use @Image 1 as the first frame.`) and locks the output ratio to that
-  image, so a 9:16 shot needs a 9:16 still.
+  likeness, style, staging, and motion. **Pick one per shot:** mixing frame
+  roles with `reference_*` is a schema error on every Seedance. A frame role is
+  declared in the provider's exact words as a standalone sentence
+  (`Use @Image 1 as the first frame.`). On 2.5 and 2.6 its shot sets
+  `ratio: "adaptive"` and takes the shape of that image, so a 9:16 shot needs a
+  9:16 still.
 - **A film longer than one generation is several independent acts, cut together
   by `vs stitch`.** Each act carries its own reference pack, is retakeable on
   its own, and generates concurrently up to the model's task limit. Continuing
@@ -125,10 +125,10 @@ total does not show.
 - **Title cards are rendered in post** via the `cards` array. In-model text is
   unreliable, and any signage that must appear in frame is baked into the
   keyframe still instead.
-- **Generate at 720p.** 2.5 does render 1080p, but it costs 2.25x the tokens for
-  the same act and is widely reported to weaken prompt adherence, so 1080p is a
-  delivery upscale (`vs upscale`, free, and only on the shots that survive the
-  edit) rather than a generation target. There is no 4K on 2.5 at all.
+- **Generate at 720p.** 2.5 does render 1080p and 4K, but 1080p costs about 2.5x
+  as much for the same act and is widely reported to weaken prompt adherence, so
+  1080p is a delivery upscale (`vs upscale`, free, and only on the shots that
+  survive the edit) rather than a generation target.
 - **A 2.5 film sets no `film.draftModel`.** `vs generate --draft` validates
   against the draft model, and 2.0-fast is documented at 4-15s, so a 30s film
   with a 2.0-fast draft model is refused outright. Leave it unset and `--draft`

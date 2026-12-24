@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clipTokens } from "../cost.js";
 import { loadManifest } from "../manifest.js";
 import type * as ManifestModule from "../manifest.js";
-import { lookupModel } from "../models.js";
+import { DEFAULT_VIDEO_MODEL, lookupModel } from "../models.js";
 import type { PollOptions } from "../poll.js";
 import { createArk } from "../providers/ark.js";
 import type { VideoModelV4 } from "../spec/video-model.js";
@@ -271,6 +271,91 @@ describe("runGenerate", () => {
     expect(manifest.entries.a?.payloadHash).toEqual(expect.any(String));
   });
 
+  /** The real Ark adapter and request policy, over a network that answers once. */
+  function arkAnswering(answer: () => Promise<Response>): VideoModelV4 {
+    return createArk({
+      apiKey: "test-key",
+      baseUrl: "https://example.invalid",
+      fetchImpl: vi.fn(answer) as unknown as typeof fetch,
+    }).videoModel(MODEL_ID);
+  }
+
+  it.each([400, 401, 403, 404, 422])(
+    "closes a submit refused with HTTP %i, so the next run needs no --force",
+    async (status) => {
+      const shotsPath = await scaffold([{ id: "a", prompt: "p" }]);
+      await runGenerate(shotsPath, opts(), {
+        client: arkAnswering(() =>
+          Promise.resolve(new Response("mixed reference modes", { status }))
+        ),
+      });
+
+      expect(process.exitCode).toBe(1);
+      const refused = await loadManifest(shotsPath);
+      expect(refused.entries.a).toMatchObject({ status: "failed", taskId: "" });
+      expect(refused.entries.a?.error).toContain("mixed reference modes");
+
+      const retry = fakeClient();
+      await runGenerate(shotsPath, opts(), { client: retry });
+      expect(retry.doStart).toHaveBeenCalledTimes(1);
+      const manifest = await loadManifest(shotsPath);
+      expect(manifest.entries.a?.status).toBe("downloaded");
+      expect(manifest.entries.a?.versions?.map((v) => v.status)).toEqual([
+        "failed",
+        "downloaded",
+      ]);
+    }
+  );
+
+  it.each([
+    [
+      "a request timeout",
+      () => Promise.resolve(new Response("", { status: 408 })),
+    ],
+    ["a conflict", () => Promise.resolve(new Response("", { status: 409 }))],
+    [
+      "a gateway error",
+      () => Promise.resolve(new Response("", { status: 502 })),
+    ],
+    [
+      "a dropped socket",
+      () => Promise.reject(new TypeError("fetch failed", { cause: "reset" })),
+    ],
+    [
+      "an unreadable success",
+      () => Promise.resolve(new Response("<html>", { status: 200 })),
+    ],
+  ])("still refuses to pay twice after %s", async (_what, answer) => {
+    const shotsPath = await scaffold([{ id: "a", prompt: "p" }]);
+    await runGenerate(shotsPath, opts(), { client: arkAnswering(answer) });
+    const manifest = await loadManifest(shotsPath);
+    expect(manifest.entries.a).toMatchObject({
+      status: "submitted",
+      taskId: "",
+    });
+
+    const retry = fakeClient();
+    await expect(
+      runGenerate(shotsPath, opts(), { client: retry })
+    ).rejects.toMatchObject({ code: "task_uncertain" });
+    expect(retry.doStart).not.toHaveBeenCalled();
+  });
+
+  it("keeps the selected take when a retake is refused", async () => {
+    const shotsPath = await scaffold([{ id: "a", prompt: "p" }]);
+    await runGenerate(shotsPath, opts(), { client: fakeClient() });
+    await runGenerate(shotsPath, opts({ force: true }), {
+      client: arkAnswering(() =>
+        Promise.resolve(new Response("no", { status: 400 }))
+      ),
+    });
+
+    const manifest = await loadManifest(shotsPath);
+    expect(manifest.entries.a?.selectedVersion).toBe(1);
+    expect(manifest.entries.a?.outputPath).toBe("output/clips/a/v001.mp4");
+    expect(manifest.entries.a?.versions?.at(-1)?.status).toBe("failed");
+  });
+
   it("makes zero paid calls when persisting intent fails", async () => {
     const shotsPath = await scaffold([{ id: "a", prompt: "p" }]);
     const client = fakeClient();
@@ -424,6 +509,36 @@ describe("runGenerate", () => {
     );
     const manifest = await loadManifest(shotsPath);
     expect(manifest.entries.a?.status).toBe("downloaded");
+  });
+
+  it("collects a paid take whose file never arrived instead of buying another", async () => {
+    const shotsPath = await scaffold([{ id: "a", prompt: "p" }], {
+      a: entry({ shotId: "a", status: "succeeded", taskId: "task-paid" }),
+    });
+    const client = fakeClient();
+    await runGenerate(shotsPath, opts(), { client });
+
+    expect(client.doStart).not.toHaveBeenCalled();
+    expect(client.pollTask).toHaveBeenCalledWith(
+      "task-paid",
+      expect.anything()
+    );
+    const manifest = await loadManifest(shotsPath);
+    expect(manifest.entries.a).toMatchObject({
+      attempts: 1,
+      status: "downloaded",
+      taskId: "task-paid",
+    });
+  });
+
+  it("buys a new take under --force when the last one was never downloaded", async () => {
+    const shotsPath = await scaffold([{ id: "a", prompt: "p" }], {
+      a: entry({ shotId: "a", status: "succeeded", taskId: "task-paid" }),
+    });
+    const client = fakeClient();
+    await runGenerate(shotsPath, opts({ force: true }), { client });
+
+    expect(client.doStart).toHaveBeenCalledTimes(1);
   });
 
   it("resumes a known task with its recorded model after the film model changes", async () => {
@@ -751,7 +866,7 @@ describe("the quote and the request", () => {
   it("prices exactly the payload it would submit", async () => {
     const shotsPath = await scaffoldMixed();
     await runGenerate(shotsPath, opts({ dryRun: true }), {
-      client: fakeClient(),
+      client: fakeClient([], undefined, DEFAULT_VIDEO_MODEL),
     });
 
     const { payloads, quotedTokens, wireTokens } = dryRunReport();
@@ -765,7 +880,7 @@ describe("the quote and the request", () => {
   it("prices the draft overrides, not the authored values", async () => {
     const shotsPath = await scaffoldMixed();
     await runGenerate(shotsPath, opts({ draft: true, dryRun: true }), {
-      client: fakeClient(),
+      client: fakeClient([], undefined, DEFAULT_VIDEO_MODEL),
     });
 
     const { payloads, quotedTokens, wireTokens } = dryRunReport();
