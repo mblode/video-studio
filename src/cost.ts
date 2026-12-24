@@ -140,12 +140,6 @@ export interface ClipSpec {
    */
   inputVideoSeconds?: number;
   /**
-   * Reference IMAGES bound to the shot. Free on token billing (an image has no
-   * duration, so it adds no tokens) but charged per image past a free
-   * allowance on some per-second providers.
-   */
-  referenceImages?: number;
-  /**
    * Reference VIDEOS bound to the shot, whose durations are unknown. Used only
    * to decide whether a clip needs a range rather than a point quote; the
    * length itself comes from the model's `maxInputVideoSeconds`.
@@ -215,20 +209,12 @@ export function usdForClip(spec: ClipSpec): number {
   if (capabilities.billing.kind !== "perSecond") {
     return usdForTokens(clipTokens(spec), spec.modelId, resolution);
   }
-  const { billing } = capabilities;
   const rate = usdPerSecond(capabilities, resolution);
   // Input video bills at the output rate, same as the token formula sums the
   // two durations. Unset means the caller could not know it; see ClipSpec.
   const seconds =
     billableSeconds(spec.duration) + (spec.inputVideoSeconds ?? 0);
-  const chargeableImages = Math.max(
-    0,
-    (spec.referenceImages ?? 0) - (billing.freeReferenceImages ?? 0)
-  );
-  const usd =
-    seconds * rate +
-    chargeableImages * (billing.usdPerExtraReferenceImage ?? 0);
-  return Math.max(usd, billing.minimumTaskUsd ?? 0);
+  return seconds * rate;
 }
 
 /**

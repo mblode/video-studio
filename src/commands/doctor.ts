@@ -2,12 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 import type { ArkClient } from "../ark.js";
-import {
-  baseUrl,
-  hasGatewayCredential,
-  loadEnv,
-  minimaxBaseUrl,
-} from "../env.js";
+import { baseUrl, hasGatewayCredential, loadEnv } from "../env.js";
 import { formatError } from "../errors.js";
 import { assertBinary } from "../ffmpeg.js";
 import { TASK_STATUSES } from "../types.js";
@@ -170,21 +165,6 @@ function keyChecks(): DoctorCheck[] {
           label: "ARK_API_KEY not set",
           status: "skip",
         },
-    process.env.MINIMAX_API_KEY
-      ? {
-          detail: `base URL: ${minimaxBaseUrl()}`,
-          label: "MINIMAX_API_KEY set (MiniMax H3)",
-          status: "ok",
-        }
-      : {
-          // The region caveat belongs HERE and not only in the docs: a
-          // wrong-region key fails as `1004 not authorized`, which reads as a
-          // bad key and sends you looking in the wrong place entirely.
-          detail:
-            "only needed for a film whose film.model is MiniMax-H3; note H3 is unavailable in the UK, EU, US, and South Korea",
-          label: "MINIMAX_API_KEY not set",
-          status: "skip",
-        },
     process.env.GEMINI_API_KEY
       ? {
           label:
@@ -226,16 +206,13 @@ function step(label: string, ready: boolean, needs: string): DoctorCheck {
  * because a video-only setup is a legitimate way to use `vs`.
  */
 function stepChecks(): DoctorCheck[] {
-  const video =
-    hasGatewayCredential() ||
-    Boolean(process.env.ARK_API_KEY) ||
-    Boolean(process.env.MINIMAX_API_KEY);
+  const video = hasGatewayCredential() || Boolean(process.env.ARK_API_KEY);
   const gemini = Boolean(process.env.GEMINI_API_KEY);
   return [
     step(
       "video generation (vs generate)",
       video,
-      "AI_GATEWAY_API_KEY, ARK_API_KEY or MINIMAX_API_KEY"
+      "ARK_API_KEY or AI_GATEWAY_API_KEY"
     ),
     step(
       "stills (vs stills, default Nano Banana 3)",

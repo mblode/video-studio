@@ -6,8 +6,7 @@ import type { ProviderId } from "../models.js";
  *
  * Spellings, in priority order:
  *
- * 1. **Explicit prefix** — `minimax:MiniMax-H3`, `aisdk:google/veo-...`.
- *    Wins outright.
+ * 1. **Explicit prefix** — `ark:<id>`, `aisdk:google/veo-...`. Wins outright.
  * 2. **AI Gateway spelling** — `vendor/model` with a slash and no colon,
  *    e.g. `bytedance/seedance-2.5`. This is the id `generateVideo` takes.
  *    A bare `google/veo-...` is this spelling too, not Gemini BYOK.
@@ -18,12 +17,10 @@ import type { ProviderId } from "../models.js";
  *
  * An unrecognised bare id falls through to the registry's permissive Ark
  * fallback, which is the historical behaviour and right for a Seedance release
- * this file has not learned yet. It is also exactly why the prefix exists: a
- * MiniMax model id the registry has never seen would otherwise be POSTed to
- * BytePlus and come back as a baffling 4xx. `minimax:` lets an author name the
- * backend for a model this codebase does not know about, which is the same
- * "the API is the authority, the registry is advisory" stance src/models.ts
- * already takes about capabilities.
+ * this file has not learned yet. It is also why the prefix exists: it lets an
+ * author name the backend for a model this codebase does not know about, which
+ * is the same "the API is the authority, the registry is advisory" stance
+ * src/models.ts already takes about capabilities.
  *
  * `aisdk:` routes to the bridge in `src/providers/aisdk.ts`. The id AFTER the
  * prefix names the upstream provider and model together, e.g.
@@ -37,7 +34,7 @@ export interface ResolvedModelId {
   modelId: string;
 }
 
-const PROVIDER_PREFIXES: readonly ProviderId[] = ["aisdk", "ark", "minimax"];
+const PROVIDER_PREFIXES: readonly ProviderId[] = ["aisdk", "ark"];
 
 /**
  * Which upstream factory the aisdk adapter should call.

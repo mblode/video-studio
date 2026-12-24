@@ -245,7 +245,7 @@ A `references[]` entry has `type` (`image`, `video`, `audio`), `url`, and
   literal opening or closing frame.
 
 **A shot uses one mode or the other.** They are mutually exclusive on every
-Seedance and on MiniMax H3, and mixing them is a load-time error.
+Seedance, and mixing them is a load-time error.
 
 **Ceilings.** Seedance 2.5 and 2.6 allow **30 images / 10 video / 10 audio**
 (50 total), and both Flash models 10 / 5 / 5. Seedance 2.0 platform hard-caps at **9 / 3 / 3**, enforced as an

@@ -28,7 +28,7 @@ vi.mock("./context.js", async (importOriginal) => {
         })
       ),
       modelId,
-      provider: modelId === "MiniMax-H3" ? "minimax" : "ark",
+      provider: modelId === "bytedance/seedance-2.5" ? "aisdk" : "ark",
     })),
   };
 });
@@ -133,7 +133,7 @@ const inFlight = (shotId: string, model: string) => ({
     duration: 8,
     generateAudio: true,
     model,
-    provider: model === "MiniMax-H3" ? "minimax" : "ark",
+    provider: model === "bytedance/seedance-2.5" ? "aisdk" : "ark",
     ratio: "16:9",
   },
   shotId,
@@ -145,7 +145,7 @@ const inFlight = (shotId: string, model: string) => ({
 
 /**
  * `--refresh` used to build ONE `ArkClient` for the whole film, so refreshing a
- * MiniMax or bridged film sent its task ids to BytePlus with an ARK_API_KEY and
+ * bridged film sent its task ids to BytePlus with an ARK_API_KEY and
  * came back as a baffling 4xx. Routing is per entry, off the model recorded at
  * submit time, because a film that changed `film.model` between passes has
  * entries belonging to two backends at once.
@@ -169,7 +169,7 @@ describe("vs status --refresh routing", () => {
       JSON.stringify({
         entries: {
           a: inFlight("a", "dreamina-seedance-2-0-260128"),
-          b: inFlight("b", "MiniMax-H3"),
+          b: inFlight("b", "bytedance/seedance-2.5"),
         },
         shotsFile: shotsPath,
         version: 2,
@@ -187,7 +187,7 @@ describe("vs status --refresh routing", () => {
       .mocked(context.createVideoModel)
       .mock.calls.map(([modelId]) => modelId);
     expect(asked).toContain("dreamina-seedance-2-0-260128");
-    expect(asked).toContain("MiniMax-H3");
+    expect(asked).toContain("bytedance/seedance-2.5");
   });
 
   it("fails closed before the network for a pending legacy task", async () => {
@@ -224,7 +224,7 @@ describe("vs status --refresh routing", () => {
   it("refreshes a succeeded undownloaded revision through its recorded backend", async () => {
     const shotsPath = await scaffold();
     const attempt = {
-      ...inFlight("a", "MiniMax-H3"),
+      ...inFlight("a", "bytedance/seedance-2.5"),
       status: "succeeded",
       taskId: "task-result",
     };

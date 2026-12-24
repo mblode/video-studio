@@ -127,9 +127,9 @@ function composeSheetPrompt(
 /**
  * Whether this shot can carry cast REFERENCES at all.
  *
- * On every Seedance and MiniMax H3, frame mode and reference mode are mutually
- * exclusive and the schema refuses the mix outright, so appending a sheet to a
- * keyframed shot would write a shots.json that no longer loads. The answer is
+ * On every Seedance, frame mode and reference mode are mutually exclusive and
+ * the schema refuses the mix outright, so appending a sheet to a keyframed shot
+ * would write a shots.json that no longer loads. The answer is
  * not to refuse the film — every shot in `films/lighthouse` is keyframed — but
  * to fall back to the text-only form for that shot. It is decided per shot, so
  * the same character binds by ordinal in a reference-mode shot and by text in a

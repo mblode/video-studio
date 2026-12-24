@@ -28,17 +28,10 @@ Paste your keys into `.env`. Keys are read from the environment only — never w
 | --- | --- |
 | `ARK_API_KEY` | The default Seedance 2.5 and every other `dreamina-*` id ([BytePlus console](https://console.byteplus.com)) |
 | `AI_GATEWAY_API_KEY` | Films whose `film.model` is a Vercel AI Gateway id, such as `bytedance/seedance-2.5` |
-| `MINIMAX_API_KEY` | Films whose `film.model` is MiniMax-H3 |
 | `GEMINI_API_KEY` | Nano Banana stills, `vs score` (Lyria), and `vs narrate` (Gemini 3.8 TTS) |
 | `GEMINI_TTS_VOICE` | Optional default `vs narrate` voice (else `Charon`) |
 
-<Callout type="warning">
-  MiniMax H3 is unavailable in the UK, EU, US, and South Korea. A key from the
-  wrong region fails as `1004 not authorized`, which looks exactly like a bad
-  key.
-</Callout>
-
-Optional base URL overrides (`ARK_BASE_URL`, `MINIMAX_BASE_URL`, `GEMINI_BASE_URL`) are documented in `.env.example`.
+Optional base URL overrides (`ARK_BASE_URL`, `GEMINI_BASE_URL`) are documented in `.env.example`.
 
 ## Verify
 

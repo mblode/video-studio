@@ -199,14 +199,14 @@ describe("validateShotAgainstModel", () => {
       validateShotAgainstModel(model.id, { duration: 24, resolution: "720p" })
     ).toEqual([]);
     // 1080p, 4K and auto are all in 2.5's documented envelope (ModelArk
-    // 1330310 and 1520757), so none is a capability problem. 2K is not.
+    // 1330310 and 1520757), so none is a capability problem. 31s is.
     for (const resolution of ["1080p", "4k"] as const) {
       expect(validateShotAgainstModel(model.id, { resolution })).toEqual([]);
     }
     expect(validateShotAgainstModel(model.id, { duration: -1 })).toEqual([]);
-    expect(
-      validateShotAgainstModel(model.id, { resolution: "2k" })
-    ).toMatchObject([{ field: "resolution", severity: "warning" }]);
+    expect(validateShotAgainstModel(model.id, { duration: 31 })).toMatchObject([
+      { field: "duration", severity: "warning" },
+    ]);
   });
 
   it("refuses 480p on Seedance 2.6, which has none, and takes it on 2.6 Flash", () => {
@@ -387,8 +387,7 @@ describe("authoring limits are capability data, not model names", () => {
  * went unreviewed. Both are how a stale entry hides.
  *
  * This is the analogue of ComfyUI validating a price badge's `depends_on`
- * against real input ids at schema-build time. It is also what would have
- * caught `seedance-2-0` advertising 768p and 2k, which belong to MiniMax H3.
+ * against real input ids at schema-build time.
  */
 const rates = (billing: (typeof MODEL_REGISTRY)[string]["billing"]) =>
   billing.kind === "tokens"

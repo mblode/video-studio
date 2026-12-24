@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MODEL_IDS } from "../models.js";
+import { lookupModel, MODEL_IDS } from "../models.js";
 import { resolveModelId } from "./registry.js";
 
 /**
@@ -13,10 +13,6 @@ describe("resolveModelId", () => {
     expect(resolveModelId(MODEL_IDS.seedance20)).toEqual({
       modelId: MODEL_IDS.seedance20,
       provider: "ark",
-    });
-    expect(resolveModelId(MODEL_IDS.minimaxH3)).toEqual({
-      modelId: MODEL_IDS.minimaxH3,
-      provider: "minimax",
     });
   });
 
@@ -47,29 +43,29 @@ describe("resolveModelId", () => {
 
   it("strips an explicit provider prefix from the wire id", () => {
     // The prefix is addressed to this CLI, not to the provider. Leaving it on
-    // would send `minimax:MiniMax-H3` as the model name and 400.
-    expect(resolveModelId("minimax:MiniMax-H3")).toEqual({
-      modelId: "MiniMax-H3",
-      provider: "minimax",
+    // would send `ark:dreamina-...` as the model name and 400.
+    expect(resolveModelId(`ark:${MODEL_IDS.seedance20}`)).toEqual({
+      modelId: MODEL_IDS.seedance20,
+      provider: "ark",
     });
   });
 
   it("lets an explicit prefix override what the registry would infer", () => {
     // The whole reason the prefix exists: an id this repo has never seen falls
-    // back to Ark, so without a way to say otherwise a new MiniMax model would
-    // be POSTed to BytePlus.
-    const unknown = "some-h4-model-released-next-year";
+    // back to Ark, so without a way to say otherwise it would be POSTed to
+    // BytePlus.
+    const unknown = "some-model-released-next-year";
     expect(resolveModelId(unknown).provider).toBe("ark");
-    expect(resolveModelId(`minimax:${unknown}`)).toEqual({
+    expect(resolveModelId(`aisdk:${unknown}`)).toEqual({
       modelId: unknown,
-      provider: "minimax",
+      provider: "aisdk",
     });
   });
 
   it("is case-insensitive about the prefix but not the id", () => {
-    expect(resolveModelId("MiniMax:MiniMax-H3")).toEqual({
-      modelId: "MiniMax-H3",
-      provider: "minimax",
+    expect(resolveModelId("ARK:Dreamina-Seedance-2-0-260128")).toEqual({
+      modelId: "Dreamina-Seedance-2-0-260128",
+      provider: "ark",
     });
   });
 
@@ -82,8 +78,9 @@ describe("resolveModelId", () => {
 
   it("resolves a prefixed id to the same capabilities as a bare one", () => {
     // `normalizeModelId` has to strip the prefix too. If it did not, a prefixed
-    // id would miss its registry entry and fall through to the permissive
-    // fallback — which for a per-second model means a $0.00 quote.
-    expect(resolveModelId("minimax:MiniMax-H3").provider).toBe("minimax");
+    // id would miss its registry entry and be quoted on the permissive fallback.
+    const bare = lookupModel(MODEL_IDS.seedance20);
+    const prefixed = lookupModel(`ark:${MODEL_IDS.seedance20}`);
+    expect(prefixed).toEqual({ ...bare, id: prefixed.id });
   });
 });

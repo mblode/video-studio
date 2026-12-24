@@ -6,16 +6,15 @@ import type { ArkTask, TaskStatus } from "./types.js";
 /**
  * The submit-then-poll loop every provider shares.
  *
- * All three adapters generate the same way: POST once, then read a task id
+ * Every adapter generates the same way: POST once, then read a task id
  * until it settles. That loop was written three times, and the copies had
  * already drifted — the Ark one formatted its timeout differently, and the
  * AI SDK bridge hand-rolled the terminal check as `!== "queued" && !==
  * "running"`, which silently treats `expired` as still-running and polls a dead
  * task until the deadline.
  *
- * The two things that genuinely vary between providers are parameters, not
- * reasons to duplicate: a minimum interval (MiniMax documents 5 RPM and asks
- * for a 10s floor) and the provider's name in the timeout message.
+ * What genuinely varies between providers, the name in the timeout message, is a
+ * parameter rather than a reason to duplicate.
  */
 
 const MAX_CONSECUTIVE_POLL_ERRORS = 5;
@@ -53,11 +52,6 @@ function formatTimeout(ms: number): string {
 export interface PollUntilTerminalOptions {
   /** Reads the task once. The adapter's own status mapping lives here. */
   read: (taskId: string) => Promise<ArkTask>;
-  /**
-   * Floor on the interval, where the provider documents one. MiniMax asks for
-   * 10s at 5 RPM; Ark and the AI SDK bridge have no published floor.
-   */
-  minIntervalMs?: number;
   options: PollOptions;
   /** Named in the timeout message so the operator knows where to look. */
   provider: string;
@@ -66,13 +60,12 @@ export interface PollUntilTerminalOptions {
 
 /** Poll until the task reaches a terminal status, or the deadline passes. */
 export async function pollUntilTerminal({
-  minIntervalMs = 0,
   options,
   provider,
   read,
   taskId,
 }: PollUntilTerminalOptions): Promise<ArkTask> {
-  const intervalMs = Math.max(minIntervalMs, options.intervalMs);
+  const { intervalMs } = options;
   const deadline = Date.now() + options.timeoutMs;
   let consecutiveErrors = 0;
   for (;;) {

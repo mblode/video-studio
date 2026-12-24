@@ -134,11 +134,10 @@ it, delete it.
   no `--music`/`--narration` sounds empty; the score and voiceover are mixed at
   stitch time (`vs score` / `vs narrate` / `vs narrate assemble`, then pass the
   files), and you re-stitch with both whenever a shot is regenerated. On
-  MiniMax H3 every clip already carries a full mix (score, dialogue, foley)
-  that cannot be switched off, so the plain lossless cut is the *good* path —
-  but each clip was scored independently, so N clips means N unrelated beds
-  colliding at every junction. `vs stitch --mute-clips` drops them so one
-  `vs score` bed runs across the whole timeline.
+  Veo the audio cannot be switched off and each clip's track is generated
+  independently, so N clips can mean N unrelated beds colliding at every
+  junction. `vs stitch --mute-clips` drops them so one `vs score` bed runs
+  across the whole timeline.
 - **Narration filenames are not script provenance.** In Smorgon, splitting one
   line changed a 16-line script to 17 lines while the old numbered MP3s stayed
   in place. `narrate` now checks complete request and audio hashes before any
@@ -181,8 +180,8 @@ it, delete it.
   renders the public `generateVideo({ model, prompt, duration, ... })`
   arguments rather than the HTTP body (upstream cannot render a body without
   sending it), so `payloadHash` audits the request, not the wire; and cost
-  comes from the registry only. Ark and MiniMax stay hand-written because
-  their `payloadHash` is a pinned literal-wire audit record. The wait path is
+  comes from the registry only. Ark stays hand-written because
+  its `payloadHash` is a pinned literal-wire audit record. The wait path is
   `doStart`/`doStatus` so `tasks.json` can re-attach; `generateVideo` itself
   is not the spend path.
 - **Adding a provider is a registry entry plus one adapter, never a branch in a
@@ -199,16 +198,7 @@ it, delete it.
   `last_frame` reference is still an image and **consumes an image ordinal**,
   so a shot with both has its closing frame at `@Image 2`.
   `lintOrdinalBinding` warns when a binding points past the end, but a binding
-  that lands on the wrong image is a silent, paid-for miss. The contract is
-  identical on Seedance 2.5 and MiniMax H3.
-- **MiniMax H3 is a different provider, not another Seedance.** Set
-  `film.model` to `MiniMax-H3` (or `minimax:MiniMax-H3`) and `MINIMAX_API_KEY`.
-  It bills **per second** ($0.08 at 768P, $0.13 at 2K), which is 2 to 3x
-  cheaper than 2.5, and returns **no usage block at all**, so a run reports its
-  quote and states that nothing reconciled it. Two things bite: clips cap at
-  **15s** against 2.5's 30s, so a 30s act becomes two clips and a seam; and H3
-  is **unavailable in the UK, EU, US, and South Korea**, where a wrong-region
-  key fails as `1004 not authorized` and reads exactly like a bad key.
+  that lands on the wrong image is a silent, paid-for miss.
 - **Title cards are macOS-only.** This machine's ffmpeg lacks `drawtext`, so
   cards are rasterised through `qlmanage` and `sips`. `--font` fails loudly for
   a family that is not installed, because qlmanage substitutes a default face
@@ -240,7 +230,7 @@ it, delete it.
   hand-typed `@Image 2` still means the same reference after a sync, and that
   pointing an existing reference at the sheet is all it takes to migrate a
   hand-authored film. On a model where `framesExcludeReferences` is true (every
-  Seedance, and H3) a keyframed shot cannot carry both, so it degrades to a text-only block per shot rather than writing a file
+  Seedance) a keyframed shot cannot carry both, so it degrades to a text-only block per shot rather than writing a file
   that no longer loads; `films/lighthouse` is entirely that case.
 - **A stills file is a DAG, and `vs stills` now generates it in waves.** A
   keyframe that references the character sheet the same file produces is an

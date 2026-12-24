@@ -97,8 +97,7 @@ export interface VideoModelV4CallOptions {
  * Currently structurally identical to `ArkTask` because Ark's vocabulary was
  * already the internal one. It is named separately so that stops being load
  * bearing: an adapter maps its provider's statuses and result fields onto
- * this, and no command learns that MiniMax nests its result under `task` and
- * calls the URL `content.url`.
+ * this, and no command learns how a provider nests its result.
  */
 export type GeneratedVideoTask = ArkTask;
 
@@ -156,7 +155,7 @@ export interface VideoModelV4 {
  * A thunk rather than a string, and the reason is `--dry-run`: it builds a
  * model purely to call `toRequestBody`, which is pure and needs no auth.
  * Resolving the key eagerly made `vs generate --dry-run` fail with
- * "MINIMAX_API_KEY is not set" on a machine that was never going to send
+ * "ARK_API_KEY is not set" on a machine that was never going to send
  * anything, which defeats the point of a free preflight.
  */
 export type ApiKeySource = string | (() => string);

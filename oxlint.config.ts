@@ -30,7 +30,7 @@ const PROVIDERS_ARE_LEAVES =
  * The provider seam, which types alone cannot hold.
  *
  * `VideoModelV1` only buys vendor-blindness if no command can quietly reach
- * past it, and the cheapest way to break it is one `import { createMinimax }`
+ * past it, and the cheapest way to break it is one `import { createArk }`
  * inside a command during a deadline. An unenforced boundary decays; an exit
  * code in pre-commit does not.
  */
