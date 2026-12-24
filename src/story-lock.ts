@@ -56,13 +56,21 @@ async function readScreenings(
   return rows.data;
 }
 
+/** Whether the last screening of exactly this story said `locked`. */
+export async function isStoryLocked(
+  file: ShotsFile,
+  shotsDir: string
+): Promise<boolean> {
+  const hash = storyHash(file);
+  const rows = await readScreenings(join(shotsDir, "screenings.json"));
+  return rows.findLast((row) => row.storySha256 === hash)?.verdict === "locked";
+}
+
 export async function assertStoryLocked(
   file: ShotsFile,
   shotsDir: string
 ): Promise<void> {
-  const hash = storyHash(file);
-  const rows = await readScreenings(join(shotsDir, "screenings.json"));
-  if (rows.findLast((row) => row.storySha256 === hash)?.verdict !== "locked") {
+  if (!(await isStoryLocked(file, shotsDir))) {
     throw new VsError(
       "story_unlocked",
       "the current story has no locked screening",
