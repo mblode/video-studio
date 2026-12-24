@@ -38,7 +38,7 @@ import {
 import type { PayloadOverrides } from "../payload.js";
 import { lintShotsFile } from "../shots.js";
 import type { VideoModelV4 } from "../spec/video-model.js";
-import { assertStoryLocked } from "../story-lock.js";
+import { assertStoryLocked, isStoryLocked } from "../story-lock.js";
 import { DRAFT_RESOLUTION } from "../types.js";
 import type {
   ArkTask,
@@ -310,6 +310,26 @@ function warnUnpricedInput(shots: Shot[]): void {
   }
   warn(
     `${withVideo.length} shot(s) bind a reference video (${withVideo.map((shot) => shot.id).join(", ")}); the provider bills its duration too, and a remote clip's length is not knowable before submitting, so the estimate below is a range and \`--max-cost\` is checked against its top`
+  );
+}
+
+/**
+ * Say so beside the price when a final is about to be bought for a story nobody
+ * has approved. A story that changes after the money is spent is the dearest
+ * mistake here and a reel finds it for free. It only warns:
+ * `film.requireStoryLock` is the setting that refuses.
+ */
+async function warnNoApprovedReel(
+  file: ShotsFile,
+  shotsDir: string,
+  pass: Pass,
+  estimate: CostEstimate
+): Promise<void> {
+  if (pass === "draft" || (await isStoryLocked(file, shotsDir))) {
+    return;
+  }
+  warn(
+    `no approved reel for this story, and this run buys ${estimate.seconds}s of final video ≈ ${describeEstimate(estimate)}; \`vs animatic\` cuts one from the stills for $0 of video, and \`vs screen --verdict locked\` records the approval`
   );
 }
 
@@ -689,6 +709,7 @@ export async function runGenerate(
     warnUnpricedInput(shots);
     const estimate = estimateRun(shots, file, overrides);
     assertCostCeiling(estimate, options.maxCost);
+    await warnNoApprovedReel(file, shotsDir, pass, estimate);
     await dryRun(
       shots,
       file,
@@ -741,6 +762,7 @@ export async function runGenerate(
       warnUnpricedInput(toSubmit);
       const estimate = estimateRun(toSubmit, file, overrides);
       assertCostCeiling(estimate, options.maxCost);
+      await warnNoApprovedReel(file, shotsDir, pass, estimate);
       if (
         !options.yes &&
         !(await confirmCost(toSubmit, file, pass, estimate))

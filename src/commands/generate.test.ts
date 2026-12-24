@@ -11,7 +11,9 @@ import type * as ManifestModule from "../manifest.js";
 import { DEFAULT_VIDEO_MODEL, lookupModel } from "../models.js";
 import type { PollOptions } from "../poll.js";
 import { createArk } from "../providers/ark.js";
+import { loadShotsFile } from "../shots.js";
 import type { VideoModelV4 } from "../spec/video-model.js";
+import { storyHash } from "../story-lock.js";
 import { DEFAULT_RESOLUTION } from "../types.js";
 import type { ArkTask, CreateTaskRequest, ManifestEntry } from "../types.js";
 import type { GenerateOptions } from "./generate.js";
@@ -887,6 +889,76 @@ describe("the quote and the request", () => {
     expect(payloads[0]?.resolution).toBe("480p");
     expect(wireTokens).toBeGreaterThan(0);
     expect(quotedTokens).toBe(wireTokens);
+  });
+});
+
+describe("the approved-reel warning", () => {
+  beforeEach(() => {
+    reported.lines.length = 0;
+  });
+
+  const shots = [{ duration: 5, id: "a", prompt: "p" }];
+  const reelWarnings = () =>
+    reported.lines.filter((text) => text.includes("no approved reel"));
+
+  async function screened(verdicts: ("locked" | "rework")[]): Promise<string> {
+    const shotsPath = await scaffold(shots);
+    const file = await loadShotsFile(shotsPath);
+    await writeFile(
+      join(dirname(shotsPath), "screenings.json"),
+      JSON.stringify(
+        verdicts.map((verdict) => ({
+          animatic: 1,
+          mediaSha256: "a".repeat(64),
+          note: "n",
+          pass: "final",
+          storySha256: storyHash(file),
+          verdict,
+          viewers: ["Alex"],
+          watchedAt: "2026-01-01T00:00:00.000Z",
+        }))
+      )
+    );
+    return shotsPath;
+  }
+
+  it.each([{ dryRun: true }, { yes: true }])(
+    "names the price of a final nobody approved, under %o",
+    async (flags) => {
+      const client = fakeClient();
+      await runGenerate(await scaffold(shots), opts(flags), { client });
+
+      expect(reelWarnings()).toHaveLength(1);
+      expect(reelWarnings()[0]).toMatch(/5s of final video ≈ .*\$\d+\.\d\d/u);
+    }
+  );
+
+  it("warns when the last screening of this story asked for a rework", async () => {
+    await runGenerate(
+      await screened(["locked", "rework"]),
+      opts({ dryRun: true }),
+      { client: fakeClient() }
+    );
+    expect(reelWarnings()).toHaveLength(1);
+  });
+
+  it("stays quiet for an approved story, a draft, and a run that buys nothing", async () => {
+    await runGenerate(await screened(["locked"]), opts({ dryRun: true }), {
+      client: fakeClient(),
+    });
+    await runGenerate(
+      await scaffold(shots),
+      opts({ draft: true, dryRun: true }),
+      { client: fakeClient() }
+    );
+    await runGenerate(
+      await scaffold(shots, {
+        a: entry({ shotId: "a", status: "running", taskId: "task-live" }),
+      }),
+      opts(),
+      { client: fakeClient() }
+    );
+    expect(reelWarnings()).toEqual([]);
   });
 });
 
