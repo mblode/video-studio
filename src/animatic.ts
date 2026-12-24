@@ -1,7 +1,7 @@
 import { extname } from "node:path";
 
 import { safeJoin } from "./paths.js";
-import type { AspectRatio, Shot } from "./types.js";
+import type { StillAspectRatio, Shot } from "./types.js";
 
 /** Default frame rate for animatic / fallback segments. */
 export const ANIMATIC_FPS = 24;
@@ -50,7 +50,7 @@ function even(value: number): number {
  * Landscape ratios pin the height to `shortSide`; portrait ratios pin the width.
  */
 export function targetDimensions(
-  ratio: AspectRatio,
+  ratio: StillAspectRatio,
   shortSide: number = ANIMATIC_SHORT_SIDE
 ): Dimensions {
   const [a, b] = ratio.split(":").map(Number);

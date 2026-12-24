@@ -1,18 +1,23 @@
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
+import type { ListedTask } from "../ark.js";
 import { loadCuts } from "../cut-record.js";
 import type { CutSummary } from "../cut-record.js";
 import { VsError } from "../errors.js";
+import { couldBeTask } from "../lost-task.js";
 import {
   isComplete,
   isRevisionComplete,
+  isUnresolved,
+  latestOperation,
   latestRevision,
   loadManifest,
   saveManifest,
   selectedRevision,
   upsertEntry,
 } from "../manifest.js";
+import { normalizeModelId } from "../models.js";
 import type { ProviderId } from "../models.js";
 import type { Pass } from "../paths.js";
 import { filmFileNotFound } from "../shots.js";
@@ -23,6 +28,8 @@ import { withManifestLock } from "./lock.js";
 import { color, emit, heading, line, note, warn } from "./output.js";
 
 export interface StatusOptions {
+  /** `<shot>=<task-id>`: attach a task to a submit that never got its id. */
+  adopt?: string;
   draft: boolean;
   refresh: boolean;
   shots: string;
@@ -121,6 +128,144 @@ async function refreshManifest(
   return manifest;
 }
 
+/** Every task id this film already accounts for, on any take. */
+function claimedTaskIds(manifest: Manifest): Set<string> {
+  return new Set(
+    Object.values(manifest.entries)
+      .flatMap((entry) => [
+        entry.taskId,
+        ...(entry.versions ?? []).map((revision) => revision.taskId),
+      ])
+      .filter(Boolean)
+  );
+}
+
+/**
+ * Fill in the task id a lost answer should have carried.
+ *
+ * A person names the task; this only checks that Ark has it, that it ran the
+ * recorded model, and that no other take owns it. The attempt goes back to
+ * plain `submitted`, exactly as if the id had arrived, so the next
+ * `vs generate` re-attaches and downloads instead of paying again.
+ */
+async function adoptTask(
+  shotsFile: string,
+  pass: Pass,
+  pair: string
+): Promise<void> {
+  const separator = pair.indexOf("=");
+  const shotId = pair.slice(0, separator);
+  const taskId = pair.slice(separator + 1);
+  if (separator < 1 || !taskId) {
+    throw new VsError("invalid_input", `cannot read --adopt "${pair}"`, {
+      hint: "use `--adopt <shot>=<task-id>`",
+    });
+  }
+  const manifest = await loadManifest(shotsFile, pass);
+  const entry = manifest.entries[shotId];
+  const attempt = latestOperation(entry);
+  const params = attempt?.params;
+  if (!(attempt && isUnresolved(entry) && params?.provider === "ark")) {
+    throw new VsError(
+      "invalid_input",
+      `${shotId} has no Ark submit waiting for a task id`,
+      {
+        hint: `\`vs status ${shotsFile} --refresh\` lists the shots that do`,
+      }
+    );
+  }
+  if (claimedTaskIds(manifest).has(taskId)) {
+    throw new VsError(
+      "invalid_input",
+      `task ${taskId} already belongs to a take in this film`
+    );
+  }
+  const task = await createVideoModel(params.model).doStatus(taskId);
+  if (
+    task.model &&
+    !params.model.startsWith("ep-") &&
+    normalizeModelId(task.model) !== normalizeModelId(params.model)
+  ) {
+    throw new VsError(
+      "invalid_input",
+      `task ${taskId} ran ${task.model}, but ${shotId} was submitted to ${params.model}`
+    );
+  }
+  upsertEntry(manifest, {
+    params,
+    payloadHash: attempt.payloadHash,
+    shotId,
+    status: "submitted",
+    taskId,
+  });
+  await saveManifest(shotsFile, manifest, pass);
+  note(
+    `${shotId} now follows task ${taskId} (${task.status}); run \`vs generate ${shotsFile}${pass === "draft" ? " --draft" : ""}\` to collect it`
+  );
+}
+
+interface LostSubmit {
+  candidates: ListedTask[];
+  shotId: string;
+  submittedAt: string;
+}
+
+/** Match each submit that never got an id against the tasks Ark says it has. */
+async function findLostSubmits(manifest: Manifest): Promise<LostSubmit[]> {
+  const lost = Object.values(manifest.entries).flatMap((entry) => {
+    const attempt = latestOperation(entry);
+    return attempt && isUnresolved(entry) && attempt.params?.provider === "ark"
+      ? [{ attempt, shotId: entry.shotId }]
+      : [];
+  });
+  if (lost.length === 0) {
+    return [];
+  }
+  const { items, total } = await createArkClient().listTasks();
+  if (total !== undefined && total > items.length) {
+    warn(
+      `Ark holds ${total} tasks and listed ${items.length}; a match may be missing below, so check the console too`
+    );
+  }
+  const claimed = claimedTaskIds(manifest);
+  const unclaimed = items.filter((task) => !claimed.has(task.id));
+  return lost.map(({ attempt, shotId }) => ({
+    candidates: unclaimed.filter((task) => couldBeTask(attempt, task)),
+    shotId,
+    submittedAt: attempt.submittedAt,
+  }));
+}
+
+function printLostSubmits(lost: LostSubmit[], shotsFile: string): void {
+  if (lost.length === 0) {
+    return;
+  }
+  heading("submits with no task id");
+  for (const { candidates, shotId, submittedAt } of lost) {
+    line(
+      `${shotId}  submitted ${submittedAt}  ${candidates.length} Ark task(s) could match`
+    );
+    for (const task of candidates) {
+      const created =
+        task.created_at === undefined
+          ? "unknown time"
+          : new Date(task.created_at * 1000).toISOString();
+      const settings = [
+        task.duration === undefined ? undefined : `${task.duration}s`,
+        task.resolution,
+        task.ratio,
+        task.seed === undefined ? undefined : `seed ${task.seed}`,
+      ];
+      line(
+        `  ${task.id}  ${task.status}  created ${created}  ${settings.filter(Boolean).join(" ")}`
+      );
+    }
+  }
+  note(
+    `look at a task with \`vs status <task-id>\`, then attach the right one with \`vs status ${shotsFile} --adopt <shot>=<task-id>\`; no match is not proof that nothing was billed`
+  );
+}
+
 /** The film's recorded cuts for this pass: finals, --latest reels, animatics. */
 async function filmCuts(shotsFile: string, pass: Pass): Promise<CutSummary[]> {
   const { outputDir } = await resolveFilm(shotsFile, { pass });
@@ -175,13 +320,28 @@ export async function runStatus(
   }
   const pass: Pass = options.draft ? "draft" : "final";
   const manifestDir = dirname(resolve(shotsFile));
-  // Only `--refresh` writes, so only it takes the lock, and it takes it BEFORE
-  // the load: a copy loaded outside the lock would erase another writer's save.
+  const { adopt } = options;
+  if (adopt !== undefined) {
+    await withManifestLock(shotsFile, pass, "status --adopt", () =>
+      adoptTask(shotsFile, pass, adopt)
+    );
+  }
+  // Plain `status` never writes, so it takes no lock. `--refresh` and
+  // `--adopt` take it BEFORE the load: a copy loaded outside the lock would
+  // erase another writer's save.
   const manifest = options.refresh
     ? await withManifestLock(shotsFile, pass, "status --refresh", () =>
         refreshManifest(shotsFile, pass, manifestDir)
       )
     : await loadManifest(shotsFile, pass);
+  const lost = options.refresh
+    ? await findLostSubmits(manifest).catch((error: unknown) => {
+        warn(
+          `could not list Ark tasks for a submit with no id: ${error instanceof Error ? error.message : String(error)}`
+        );
+        return [];
+      })
+    : [];
   const cuts = await filmCuts(shotsFile, pass).catch((error: unknown) => {
     warn(
       `could not read cut history: ${error instanceof Error ? error.message : String(error)}`
@@ -210,7 +370,14 @@ export async function runStatus(
     selectedVersion: selectedRevision(entry)?.version,
   }));
 
-  emit({ cuts, entries: rows, pass, shotsFile }, () => {
+  const report = {
+    cuts,
+    entries: rows,
+    pass,
+    shotsFile,
+    ...(options.refresh ? { lostSubmits: lost } : {}),
+  };
+  emit(report, () => {
     const width = Math.max(...rows.map((row) => row.shotId.length));
     for (const row of rows) {
       let hue: "green" | "red" | "yellow" = "yellow";
@@ -237,6 +404,7 @@ export async function runStatus(
         `${row.shotId.padEnd(width)}  ${color(hue, row.status.padEnd(10))}  ${row.taskId}${revisions}${row.outputPath ? `  ${row.outputPath}` : ""}${row.error ? `  ${color("red", row.error)}` : ""}`
       );
     }
+    printLostSubmits(lost, shotsFile);
     printCuts(cuts);
   });
 }

@@ -114,6 +114,46 @@ describe("ArkClient.createTask ambiguous failures", () => {
   });
 });
 
+describe("ArkClient.listTasks", () => {
+  it("reads the documented reply, nulls and unfamiliar statuses included", async () => {
+    const f = vi.fn().mockResolvedValue(
+      ok({
+        items: [
+          {
+            created_at: 1_798_081_200,
+            duration: 30,
+            error: null,
+            generate_audio: true,
+            id: "cgt-1",
+            model: "dreamina-seedance-2-5-260628",
+            ratio: "1:1",
+            resolution: "720p",
+            seed: 8201,
+            status: "succeeded",
+          },
+          { id: "cgt-2", seed: null, status: "archived" },
+        ],
+        total: 2,
+      })
+    );
+    const { items, total } = await makeClient(f).listTasks();
+    expect(total).toBe(2);
+    expect(items.map((task) => task.id)).toEqual(["cgt-1", "cgt-2"]);
+    expect(items[1]?.seed).toBeUndefined();
+    const [url, init] = f.mock.calls[0] as [string, RequestInit];
+    expect(init.method).toBe("GET");
+    expect(url).toContain("/contents/generations/tasks?");
+    expect(url).toContain("page_size=500");
+  });
+
+  it("reads an empty account as no tasks", async () => {
+    const f = vi.fn().mockResolvedValue(ok({ items: null, total: 0 }));
+    await expect(makeClient(f).listTasks()).resolves.toMatchObject({
+      items: [],
+    });
+  });
+});
+
 describe("ArkClient response validation", () => {
   it("parses the fields the CLI actually reads", async () => {
     const f = vi.fn().mockResolvedValue(

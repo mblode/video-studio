@@ -26,13 +26,23 @@ Confirmed on BytePlus ModelArk:
 
 | Model            | Id                                | Notes                                          |
 | ---------------- | --------------------------------- | ---------------------------------------------- |
-| Seedance 2.5     | `dreamina-seedance-2-5-260628`    | **The default.** 4-30s (auto `-1` supported), 480p/720p/1080p, **no 4K**. $10.7/M. **1 concurrent, 60 RPM**. Needs `ARK_API_KEY` |
-| Seedance 2.0     | `dreamina-seedance-2-0-260128`    | 4-15s, 480p/720p/1080p/4K. $7.0/M at 720p      |
-| Seedance 2.0 fast | `dreamina-seedance-2-0-fast-260128` | 4-15s, 480p/720p only. $5.6/M, about 20% cheaper than standard |
-| Seedance 2.0 mini | `dreamina-seedance-2-0-mini-260615` | 4-15s, 480p/720p only. $3.5/M, the cheapest Seedance |
+| Seedance 2.5     | `dreamina-seedance-2-5-260628`    | **The default.** 4-30s, 480p/720p/1080p/4K |
+| Seedance 2.5 Flash | `dreamina-seedance-2-5-flash-261115` | 4-30s, 480p/720p only |
+| Seedance 2.6     | `dreamina-seedance-2-6-261215`    | The newest. 4-30s, 720p/1080p/4K, **no 480p** |
+| Seedance 2.6 Flash | `dreamina-seedance-2-6-flash-261215` | 4-30s, 480p/720p/1080p. The cheapest 30s Seedance |
+| Seedance 2.0     | `dreamina-seedance-2-0-260128`    | 4-15s, 480p/720p/1080p/4K |
+| Seedance 2.0 fast | `dreamina-seedance-2-0-fast-260128` | 4-15s, 480p/720p only |
+| Seedance 2.0 mini | `dreamina-seedance-2-0-mini-260615` | 4-15s, 480p/720p only. The cheapest at 720p |
 
-4K is a **2.0-only** resolution. The 2.5 ceiling is 1080p, at 10-bit colour
-depth against 480p/720p's 8-bit (ModelArk doc 1520757).
+All need `ARK_API_KEY` and accept `-1` for an automatic duration. Prices are
+under [Cost](#cost).
+
+2.5 is still the default although 2.6 is newer: it has 480p, which `--draft`
+needs, and costs about 9% less at 720p. Because 2.6 has no 480p, `--draft` on a
+2.6 film is refused unless `film.draftModel` names a model that does.
+
+4K, and 1080p on 2.5, 2.6 and 2.6 Flash, arrive as 10-bit H.265, which some
+players cannot open.
 
 On Vercel AI Gateway (`generateVideo`):
 
@@ -80,18 +90,17 @@ arguments rather than the literal wire body, because the AI SDK offers no way
 to render a body without sending it; and its cost comes from the registry
 alone, since the SDK carries no billing data. The wait path is
 `doStart`/`doStatus` so a later run can re-attach; `generateVideo` polls
-inside one call and would drop mixed first-frame + ordinal packs.
+inside one call.
 
-The three Seedance models also ship on Volcengine with a `doubao-` prefix. Pre-2.0 releases
+The Seedance 2.0 models also ship on Volcengine with a `doubao-` prefix. Pre-2.0 releases
 (`seedance-1-0-pro-250528`, `seedance-1-5-pro-251215`) are in the registry with
 `confidence: "inferred"`, so their capability checks report warnings only.
 
 On a 2.0 film the `fast` variant is the one to set as `film.draftModel`: it
 stacks a model discount on top of the 480p resolution drop. It has to be
 activated in the BytePlus console before the id resolves. **On a 2.5 film,
-leave `film.draftModel` unset.** There is no 2.5-fast, and 2.0-fast tops out at
-15s, so pointing a 30s film at it does not buy a cheap proxy, it buys a refused
-run. See `workflow.md`.
+leave `film.draftModel` unset.** 2.0-fast tops out at 15s, so pointing a 30s
+film at it does not buy a cheap proxy, it buys a refused run. See `workflow.md`.
 
 ## Never hardcode a vendor prefix
 
@@ -102,21 +111,19 @@ of them. Any new code that branches on a model id normalises first.
 
 ## Resolution
 
-`480p`, `720p`, `1080p`, `4k`, naming the **short** side of the frame.
+`480p`, `720p`, `1080p`, `4k`. At 16:9 the name is the short side, but a tier
+is really a pixel budget: 720p at 1:1 renders 960x960, not 720x720. The
+published sizes are `frameSizes` in `src/models.ts`, and quotes use them.
 
-**Generate at 720p.** 720p is what Seedance actually generates at; 1080p costs
-more than twice as much per shot (0.44 versus 1.0 on the token factor) for a
-rung the model does not really climb. `vs init` sets
+**Generate at 720p.** 1080p costs about 2.5x as much per shot. `vs init` sets
 `film.defaults.resolution: "720p"` for that reason. Deliver at 1080p by running
 `vs upscale` on the shots that survive the edit, which costs nothing.
 
 This is not a theory. A prior 2.0 run in this repo requested 1080p, was
 **delivered 720p**, and was **billed at the 1080p rate**: 2.25x the tokens for
-the same pixels that came back. Requesting a rung the model does not climb is
-paid for in full. 2.5 makes the same point more bluntly by not listing 1080p at
-all.
+the same pixels that came back.
 
-`DEFAULT_RESOLUTION` in `src/types.ts` is `1080p` on purpose: it models what
+`DEFAULT_RESOLUTION` in `src/types.ts` is `720p` on purpose: it models what
 the API does when `resolution` is omitted, which is what keeps a cost estimate
 for an unconfigured film honest. The field itself is only emitted when
 explicitly set.
@@ -132,12 +139,12 @@ Individual account tier:
 
 | Scope             | RPM | Concurrent tasks |
 | ----------------- | --- | ---------------- |
-| Default (2.0)     | 180 | 3                |
-| **4K** (2.0)      | 15  | **1**            |
-| **Seedance 2.5**  | 60  | **1**            |
+| Seedance 2.x, below 4K | 180 | 3           |
+| Seedance 2.x, **4K** | 15 | **1**          |
 | **MiniMax H3**    | 5   | 3 (unpublished)  |
 
-Enterprise is 600 RPM and 10 concurrent.
+Enterprise is 600 RPM and 10 concurrent below 4K. The 4K limit is the same for
+everyone.
 
 H3's concurrency is **not published**, and "not specified" is not "unlimited",
 so the registry sets a conservative 3: at that width the opening burst cannot
@@ -149,17 +156,16 @@ under it. The poll route is the real risk, so the MiniMax adapter floors
 **4K film is strictly serial**: passing `--concurrency 3` to a 4K run just
 queues, so plan the wall-clock time accordingly.
 
-The same applies to the whole of 2.5, at every resolution: **a 2.5 run is
-strictly serial regardless of `--concurrency`**. A 30s 720p generation takes 10
-to 15 minutes, so a six-act film is 60 to 90 minutes of sequential submission
-and nothing you pass on the command line shortens it.
+A 30s 720p generation on 2.5 takes 10 to 15 minutes, so a six-act film is two
+waves of three: about 20 to 30 minutes.
 
 ## Reference limits
 
 Limits are model-specific. `src/models.ts` is the authority.
 
-**Seedance 2.5 (default).** Product/console ceiling: **30 images, 10 video, 10
-audio** per generation, 50 total. `lintShotsFile` soft-warns above **~16
+**Seedance 2.5 (default) and 2.6.** Product/console ceiling: **30 images, 10
+video, 10 audio** per generation, 50 total. Both Flash models take **10, 5 and
+5**. `lintShotsFile` soft-warns above **~16
 references total**, still well below the ceiling but higher than 2.0's ~5,
 because a 30s act legitimately binds a pack: characters, plates, and a staging
 still per timestamp span. Per-asset caps from ModelArk doc 1520757: images
@@ -171,10 +177,10 @@ still per timestamp span. Per-asset caps from ModelArk doc 1520757: images
 `lintShotsFile` soft-warns above **~5 references total**, because quality degrades
 well before the ceiling.
 
-Both checks are warnings, not errors.
+The soft limits are warnings, not errors.
 
-Frame mode and reference mode are mutually exclusive, which the schema does
-enforce. See `../../seedance/references/shots-schema.md`.
+Frame mode and reference mode are mutually exclusive on every Seedance and on
+H3, which the schema does enforce. See `../../seedance/references/shots-schema.md`.
 
 ## Stills models
 
@@ -225,24 +231,37 @@ than a per-second rate:
 tokens = (input_seconds + output_seconds) × width × height × fps / 1024
 ```
 
-Width and height come from the requested resolution and aspect ratio, fps is 24
+Width and height come from the published frame table, fps is 24
 on every Seedance model. Dollar rates per model and resolution live in
 `src/models.ts`; an unlisted combination quotes the dearest known rate, so an
 unpriced pairing over-quotes rather than silently costing nothing.
 
-The rate VARIES BY RESOLUTION, which is easy to miss because BytePlus publishes
-only a range ($3.5-$7.7/M without video input, $2.1-$4.7 with it). Seedance 2.0
-is $7.0/M at 480p and 720p, $7.7/M at 1080p, and $4.0/M at 4K; fast is $5.6/M
-and mini $3.5/M. 4K's rate being the LOWEST is the trap named below: it burns
-about 4x the tokens, so it is far and away the dearest option.
+The rate varies by resolution. List prices per 1M tokens without video input,
+from the [pricing page](https://docs.byteplus.com/en/docs/ModelArk/model-pricing)
+on 24 December 2026:
 
-One 30s clip at 16:9 on Seedance 2.5, at the $10.7/M rate:
+| Model     | 480p  | 720p  | 1080p | 4K   |
+| --------- | ----- | ----- | ----- | ---- |
+| 2.5       | $10.7 | $10.7 | $11.7 | $4.7 |
+| 2.5 Flash | $7.0  | $7.0  | -     | -    |
+| 2.6       | -     | $11.7 | $12.8 | $5.2 |
+| 2.6 Flash | $5.2  | $4.7  | $4.2  | -    |
+| 2.0       | $7.0  | $7.0  | $7.7  | $4.0 |
+| 2.0 fast  | $5.6  | $5.6  | -     | -    |
+| 2.0 mini  | $3.5  | $3.5  | -     | -    |
+
+2.6 Flash is on sale at 20% off until January 2027. `vs` quotes the list price,
+so the estimate does not go stale when the sale ends.
+
+4K has the lowest rate and is still the dearest option, because it burns four
+times the tokens of 1080p. One 30s clip at 16:9 on Seedance 2.5:
 
 | Resolution      | Tokens    | USD    |
 | --------------- | --------- | ------ |
-| 480p (864x480)  | 291,600   | $3.12  |
+| 480p (854x480)  | 288,225   | $3.08  |
 | 720p (1280x720) | 648,000   | $6.93  |
-| 1080p (1920x1080) | 1,458,000 | $15.60 |
+| 1080p (1920x1080) | 1,458,000 | $17.06 |
+| 4K (3840x2160)  | 5,832,000 | $27.41 |
 
 ### Per-second billing changes the arithmetic entirely
 
@@ -254,9 +273,10 @@ that breaks the intuition the rest of this file builds:
 | --- | --- |
 | H3, 768P | **$0.080** |
 | H3, 2K | **$0.130** |
-| Seedance 2.5, 480p | $0.104 |
+| Seedance 2.6 Flash, 720p | $0.102 |
+| Seedance 2.5, 480p | $0.103 |
 | Seedance 2.5, 720p | **$0.231** |
-| Seedance 2.0, 720p | $0.166 |
+| Seedance 2.0, 720p | $0.151 |
 
 So H3 at 2K — four times the pixels of 720p — is still **44% cheaper** than
 2.5 at 720p. There is no 4K trap on a per-second model because there is no
@@ -269,7 +289,7 @@ The 120s film, three ways:
 | | Shape | USD | Concurrency | Native audio |
 | --- | --- | --- | --- | --- |
 | Seedance 2.0, 720p | 15 x 8s | $18.14 | 3 | SFX only |
-| Seedance 2.5, 720p | 4 x 30s | $27.73 | **1** | SFX only |
+| Seedance 2.5, 720p | 4 x 30s | $27.73 | 3 | SFX only |
 | MiniMax H3, 768P | 8 x 15s | **$9.60** | 3 | full mix |
 | MiniMax H3, 2K | 8 x 15s | $15.60 | 3 | full mix |
 
@@ -289,21 +309,19 @@ True of TOKEN-billed models only (see above). **120 seconds at 720p costs exactl
 2,592,000 tokens whether you spend it as 15 clips of 8s on 2.0 or 4 acts of 30s
 on 2.5.** Identical pixels, identical token count. Only the rate differs:
 
-| Same 120s at 720p | Tokens    | Rate     | USD    | Concurrency | Wall clock |
-| ----------------- | --------- | -------- | ------ | ----------- | ---------- |
-| 2.0, 15 x 8s      | 2,592,000 | $7.0/M   | $18.14 | 3           | baseline   |
-| 2.5, 4 x 30s      | 2,592,000 | $10.7/M  | $27.73 | **1**       | **~4x**    |
+| Same 120s at 720p | Tokens    | Rate     | USD    |
+| ----------------- | --------- | -------- | ------ |
+| 2.0, 15 x 8s      | 2,592,000 | $7.0/M   | $18.14 |
+| 2.5, 4 x 30s      | 2,592,000 | $10.7/M  | $27.73 |
 
-So 2.5 is about **53% dearer** for the same runtime and roughly **four times
-the wall clock**, because it runs one task at a time. What you buy for that is
-coherence inside a 30s act and far fewer retakes. You do not buy price, and you
-do not buy speed. Decide on that basis.
+So 2.5 is about **53% dearer** for the same runtime. What you buy for that is
+coherence inside a 30s act, not price. Decide on that basis.
 
 ### The dual rate
 
-The 2.5 registry entry carries two rates: **$10.7/M without video input** and
-**$6.4/M with video input** (`usdPerMTokenWithVideoInput`). The cheaper rate is
-applied in **reconciliation only, never in the pre-flight estimate**. The
+Most models also have a cheaper rate when the request carries video input: on
+2.5 at 720p, **$6.4/M** instead of $10.7/M. Both are in the registry
+(`usdPerMTokenWithVideoInput`). The cheaper rate is applied in **reconciliation only, never in the pre-flight estimate**. The
 conditioned input seconds are unknowable for a remote URL, so discounting an
 under-counted token base would under-quote twice over. The repo's rule
 throughout: an over-quote is a surprise, an under-quote is a bill.
@@ -332,17 +350,18 @@ beat, and every number below follows from that.
 | --- | --- |
 | Id | `dreamina-seedance-2-5-260628` (Ark, the default). Gateway: `bytedance/seedance-2.5` |
 | Duration | 4-30s integer, or `-1` for auto (the API's own default) |
-| Resolutions | 480p, 720p, 1080p. 1080p is 10-bit; **no 4K** |
+| Resolutions | 480p, 720p, 1080p, 4K |
 | Aspect ratios | 16:9, 4:3, 1:1, 3:4, 9:16, 21:9, adaptive. 2.5 also reaches any ratio in [0.4, 2.5] via the input assets |
 | fps | 24 |
 | Refs (product ceiling) | 30 images / 10 video / 10 audio, 50 total |
 | Refs (soft warn) | ~16 total |
-| Rate (no video in) | **$10.7 / M tokens** |
-| Rate (with video in) | $6.4 / M tokens, reconciliation only |
-| Limits | **1 concurrent**, 60 RPM |
-| Confidence | `inferred`: the envelope above is from ModelArk docs 1520757 / 2607688, but no create-task on this account has confirmed it |
+| Rates and limits | Under [Cost](#cost) and [Rate limits](#rate-limits) |
+| Confidence | `inferred`, so a capability mismatch is a warning (below) |
 
-Mixed first-frame + ordinal packs stay on `doStart`/`doStatus`, which sends both groups; `generateVideo` itself would drop `inputReferences` when `frameImages` are set.
+**Frame shots need `ratio: "adaptive"`** on 2.5 and 2.6, and the output takes the
+shape of the `first_frame` image. Any other ratio is accepted at submit, then
+fails the task with `InvalidParameter.TaskTypeConstraint`. `vs` warns on 2.5 and
+refuses on 2.6.
 
 **BytePlus rejects reference images and videos containing real human faces.**
 That is a platform rule on the Ark route, which is the default, so a film that
@@ -352,13 +371,10 @@ a photograph and binding the still is unaffected.
 
 **What `inferred` buys you.** `validateShotAgainstModel` downgrades every
 capability problem on an `inferred` model from error to warning, because
-refusing a shot on a hunch is worse than letting the API arbitrate. The useful
-consequence: requesting 1080p on 2.5 **warns and the request still goes out**.
-The registry lists 480p and 720p because that is what the console card says.
-Launch marketing claims up to 4K and 10-bit; that is unconfirmed and not
-modelled here, so the warning is the CLI saying "the card disagrees with you",
-not "this will fail". Once a live create-task succeeds, flip the entry to
-`documented` and the same mismatch becomes a refusal.
+refusing a shot on a hunch is worse than letting the API arbitrate. 2.5's
+envelope now matches the published docs, but the default model keeps `inferred`
+so a stale entry here cannot block a run. 2.6 and both Flash models are
+`documented`, so the same mismatch is refused there.
 
 Other 2.5 notes:
 
@@ -366,8 +382,6 @@ Other 2.5 notes:
   films at 15s, and 2.0 is `documented`, so there the cap is a hard error.
 - Do not set `film.draftModel` on a 2.5 film. Draft on its own model at 480p;
   `workflow.md` has the ladder and the trap.
-- Frame roles and `reference_*` roles may be mixed on 2.5. On 2.0 they are
-  mutually exclusive, which the schema enforces.
 - Clay, green-screen, and region edit are prompt conventions only. No new wire
   roles until ModelArk documents them.
 - **Multi-round extend** for films longer than 30s is product-only, and out of

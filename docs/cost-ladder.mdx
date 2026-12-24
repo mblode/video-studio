@@ -42,8 +42,8 @@ With `film.requireStoryLock`, a draft dry run stays available at rung 0. After r
 Promotion needs no new command. Seeds live in `shots.json` and are shared across passes, so re-running `generate` without `--draft` reproduces the approved draft's composition family at full quality.
 
 <Callout type="warning">
-  On a Seedance 2.5 film, leave `film.draftModel` unset. There is no 2.5-fast,
-  and pointing a 30s film at 2.0-fast hard-fails with `invalid_input`. Unset,
+  On a Seedance 2.5 film, leave `film.draftModel` unset.
+  Pointing a 30s film at 2.0-fast hard-fails with `invalid_input`. Unset,
   `--draft` runs the film's own model at 480p.
 </Callout>
 

@@ -137,17 +137,15 @@ generations is four waves of a few minutes each.
 
 **2.5, 30s acts.** Four acts at 30s is 120s of clips, plus the same two cards,
 so about 2:06. The same 120s at 720p bills the same 2,592,000 tokens either
-way, but 2.5 charges a dearer rate for them (roughly +39%) and runs **one task
-at a time**. A 30s generation takes 10 to 15 minutes, so a four-act film is 40
-to 60 minutes strictly serial and a six-act film is 60 to 90. Budget the
-afternoon, not just the dollars.
+way, but 2.5 charges a dearer rate for them (roughly +53%). A 30s generation
+takes 10 to 15 minutes and three run at once, so a four-act or a six-act film is
+two waves: about 20 to 30 minutes.
 
 Run both sums for your film:
 
 - Add every clip duration. That is your video spend, the expensive number.
-- Multiply generations by 10 to 15 minutes on 2.5 (or divide by three
-  concurrent tasks on 2.0). That is your wall clock, and on 2.5 it is the
-  number that actually constrains how many retake rounds fit in a day.
+- Divide the generations by three concurrent tasks and round up. That is the
+  number of waves; on 2.5, multiply it by 10 to 15 minutes for your wall clock.
 - Add every card duration separately. Cards cost nothing to generate but extend
   runtime, so a film that "feels" two minutes runs longer once titles land.
 - Check the act split against your intent.
@@ -214,6 +212,6 @@ as a missing entry.
   6 to 10 seconds.
 - The runtime arithmetic is honest: clips summed, cards added separately, each
   clip a story unit inside the model envelope (not a padded or always-max length).
-- The wall clock is written down, and on 2.5 it assumes one task at a time.
+- The wall clock is written down, and it assumes three tasks at a time.
 - The theme ladder is traced and every rung advances the controlling idea.
 - Every setup has a payoff; constraint audits pass.

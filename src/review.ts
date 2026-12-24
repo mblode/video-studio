@@ -5,17 +5,30 @@ import {
 } from "./types.js";
 import type { ManifestEntry } from "./types.js";
 
+/** Just shy of EOF, where a seek still lands on a frame. */
+const LAST_FRAME = 0.98;
+
+/** The fewest frames that leave no more than a second between two of them. */
+function framesPerSecondCount(duration: number): number {
+  return Math.ceil(duration * LAST_FRAME) + 1;
+}
+
 /**
  * Frame sample points across the clip. We force the FIRST frame (~0%) and the
- * LAST frame (~98%, just shy of EOF) and spread the rest between: the first
- * frame is what you eyeball against the reference still for identity drift, and
+ * LAST frame (~98%) and spread the rest between: the first frame is what you
+ * eyeball against the reference still for identity drift. The default is one a
+ * second, because a defect lasting under two seconds sat unseen between three
+ * samples of a 30s take.
  */
-export function frameTimestamps(duration: number, count: number): number[] {
+export function frameTimestamps(
+  duration: number,
+  count = framesPerSecondCount(duration)
+): number[] {
   if (count <= 1) {
     return [duration / 2];
   }
   const start = 0;
-  const end = 0.98;
+  const end = LAST_FRAME;
   const step = (end - start) / (count - 1);
   return Array.from({ length: count }, (_, i) =>
     Number((duration * (start + i * step)).toFixed(2))

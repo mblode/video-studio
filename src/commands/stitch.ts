@@ -32,13 +32,13 @@ import type { Pass } from "../paths.js";
 import { lintShotsFile } from "../shots.js";
 import { buildStitchPlan, orderTimeline } from "../stitch.js";
 import type { StitchClip } from "../stitch.js";
-import { ASPECT_RATIOS, DEFAULT_DURATION } from "../types.js";
+import { DEFAULT_DURATION, isFixedRatio } from "../types.js";
 import type {
-  AspectRatio,
   Manifest,
   ManifestEntry,
   Shot,
   ShotsFile,
+  StillAspectRatio,
   TitleCard,
 } from "../types.js";
 import {
@@ -56,22 +56,21 @@ import { emit, heading, isJsonMode, line, note, ok, warn } from "./output.js";
  * otherwise fall back to the first shot that states a ratio/duration, so a film
  * that only configures its shots is not silently cut at 16:9. A single concat
  * needs one frame, so a genuinely mixed-ratio film is letterboxed into this one
- * rather than changing shape mid-cut.
+ * rather than changing shape mid-cut. `adaptive` states no frame, so it is
+ * skipped, and a film that says nothing else is framed at 16:9.
  */
 export function filmFrame(file: ShotsFile): {
   duration: number;
-  ratio: AspectRatio;
+  ratio: StillAspectRatio;
 } {
   const { defaults } = file.film;
+  const stated = [defaults?.ratio, ...file.shots.map((shot) => shot.ratio)];
   return {
     duration:
       defaults?.duration ??
       file.shots.find((shot) => shot.duration !== undefined)?.duration ??
       DEFAULT_DURATION,
-    ratio:
-      defaults?.ratio ??
-      file.shots.find((shot) => shot.ratio !== undefined)?.ratio ??
-      ASPECT_RATIOS[0],
+    ratio: stated.find(isFixedRatio) ?? "16:9",
   };
 }
 

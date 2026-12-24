@@ -80,6 +80,41 @@ const createTaskResponseSchema = arkTaskSchema.extend({
   status: taskStatusSchema.default("queued"),
 });
 
+const nullishBoolean = z
+  .boolean()
+  .nullish()
+  .transform((value) => value ?? undefined);
+
+/**
+ * One row of the list reply, which echoes the generation parameters but not the
+ * prompt. `status` is a plain string here: the list covers the whole account,
+ * and one unfamiliar status on somebody else's task must not hide the rest.
+ */
+const listedTaskSchema = z.looseObject({
+  created_at: nullishCoercedNumber,
+  duration: nullishCoercedNumber,
+  generate_audio: nullishBoolean,
+  id: z.string().min(1),
+  model: nullishString,
+  ratio: nullishString,
+  resolution: nullishString,
+  seed: nullishCoercedNumber,
+  status: z.string(),
+});
+
+export type ListedTask = z.infer<typeof listedTaskSchema>;
+
+const taskListSchema = z.looseObject({
+  items: z
+    .array(listedTaskSchema)
+    .nullish()
+    .transform((value) => value ?? []),
+  total: nullishCoercedNumber,
+});
+
+/** The documented maximum, so one call covers a busy account. */
+const LIST_PAGE_SIZE = 500;
+
 /**
  * Historical names for the shared provider errors. They are the SAME classes,
  * not subclasses: `ArkApiError` was this codebase's only provider error before
@@ -121,6 +156,16 @@ export class ArkClient {
       path: `${TASKS_PATH}/${encodeURIComponent(taskId)}`,
       schema: arkTaskSchema,
       what: "getTask",
+    });
+  }
+
+  /** The account's tasks from the last 7 days, which is all Ark keeps. */
+  listTasks(): Promise<z.infer<typeof taskListSchema>> {
+    return this.request({
+      method: "GET",
+      path: `${TASKS_PATH}?page_num=1&page_size=${LIST_PAGE_SIZE}`,
+      schema: taskListSchema,
+      what: "listTasks",
     });
   }
 

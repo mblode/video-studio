@@ -34,12 +34,12 @@ spend, and `--dry-run` costs nothing.
 | `vs audio check <files...>`    | Fail unless every file is recorded, unchanged and not temp              |
 | `vs narrate <lines.tsv>`       | Gemini TTS per-line VO → `line-NN.mp3` (`NN\\ttext` TSV)                |
 | `vs narrate assemble <shots>`  | Place lines on the stitch timeline → `narration.mp3`. `--xfade` must match stitch |
-| `vs status [shots-file-or-task-id]` | Show the manifest and recorded cuts, or fetch one task from the API                  |
+| `vs status [shots-file-or-task-id]` | Show the manifest and recorded cuts, or fetch one task from the API. `--refresh` and `--adopt` recover a lost submit |
 | `vs use <shots-file> <shot> <version>` | Select or roll back a downloaded clip revision                |
 | `vs download [shots-file]`     | Fetch succeeded clips not yet on disk                                   |
 | `vs animatic <shots-file>`     | Story reel cut from the stills. $0 of video                             |
 | `vs screen <shots-file>`       | Record viewers, verdict and note for a watched, numbered story reel     |
-| `vs review <shots-file>`       | Frame contact sheet plus delivered-vs-requested flags                   |
+| `vs review <shots-file>`       | Contact sheet, one frame a second, plus delivered-vs-requested flags    |
 | `vs stitch <shots-file>`       | Assemble a cut; pass `--why <text>` for a noninteractive final                            |
 | `vs upscale <shots-file>`      | Lanczos-upscale final clips for delivery. Free                          |
 | `vs share <video>`             | Two-pass compress under a size ceiling                                  |
@@ -67,12 +67,11 @@ commands.
   gets sent. So review the diff, then generate the new sheets. `castPrompt` is
   rewritten wholesale on every run — hand-edit `characters.json`, never the
   block. `vs cast sync --check` writes nothing and exits non-zero on drift.
-- **A keyframed shot on Seedance 2.0 or MiniMax H3 gets the cast block as text
-  only.** Those models refuse a `first_frame` mixed with reference images, so
+- **A keyframed shot gets the cast block as text only.** Every Seedance and
+  MiniMax H3 refuse a `first_frame` mixed with reference images, so
   sync does not bind the sheet there — it is per shot, so the same character can
   bind by ordinal in a reference-mode shot and by text in the keyframed one
-  beside it. On 2.5 both modes coexist and the sheet is bound at `@Image 2`,
-  after the frame. A character bound nowhere gets no sheet generated, and sync
+  beside it. A character bound nowhere gets no sheet generated, and sync
   says so rather than billing you for an image nothing references.
 - **A plain `vs stitch` with no `--music`/`--narration` is an SFX-only cut and
   will sound empty.** Per-shot prompts only ask for sound effects. Happy path:
@@ -83,18 +82,20 @@ commands.
   `vs upscale --shot <final-edit ids>` for delivery, which is free. A prior 2.0
   run here asked for 1080p, was delivered 720p, and was billed at the 1080p
   rate.
-- **A Seedance 2.5 run is strictly serial.** 1 concurrent task regardless of
-  `--concurrency`, and a 30s generation takes 10 to 15 minutes, so a six-act
-  film is 60 to 90 minutes. It is also about 53% dearer than 2.0 for the same
-  runtime. What it buys is coherence, not price or speed.
-- **A 2.5 film sets no `film.draftModel`.** There is no 2.5-fast, and 2.0-fast
-  caps at 15s, so a 30s film pointed at it is refused rather than drafted.
+- **Seedance 2.5 is about 53% dearer than 2.0 for the same runtime.** What it
+  buys is coherence, not price. Three tasks run at once below 4K and one at 4K,
+  and a 30s generation takes 10 to 15 minutes.
+- **A 2.5 film sets no `film.draftModel`.** 2.0-fast caps at 15s, so a 30s film pointed at it is refused rather than drafted.
   Unset, `--draft` runs the film's own model at 480p. `--dry-run` lints for it.
 - **Non-interactive runs need `--yes`**, or the command fails fast rather than
   hanging. Pair it with `--max-cost <usd>`, which is a hard refusal that
   applies even with `--yes`.
 - **Never resubmit an in-flight task.** The manifest re-attaches by id. Result
   URLs expire in about 24 hours, so `generate` downloads immediately.
+- **`task_uncertain` means a paid task may exist without its id.** Run
+  `vs status <shots> --refresh` before you consider `--force`; the steps are in
+  `references/workflow.md`. A shot marked `failed` with an HTTP 4xx was refused
+  and never billed: fix the shot and run it again.
 - **`--force` creates a new revision.** It never replaces a clip. A failed
   retake leaves the previous downloaded revision selected.
 - **Overlays and trims are stitch-time.** On-screen text (`overlays`) and a
@@ -107,9 +108,9 @@ commands.
 
 ## Requirements
 
-`AI_GATEWAY_API_KEY` (or `VERCEL_OIDC_TOKEN`) in `.env` for the default
-Seedance 2.5 path; `ARK_API_KEY` for BytePlus Seedance 2.0 / lighthouse and
-`vs status <task-id>`; `GEMINI_API_KEY` for Nano Banana stills, `vs score` (Lyria), and `vs narrate`
+`ARK_API_KEY` in `.env` for the default Seedance 2.5, every other `dreamina-*`
+id and `vs status <task-id>`; `AI_GATEWAY_API_KEY` (or `VERCEL_OIDC_TOKEN`) for
+Gateway ids such as `bytedance/seedance-2.5`; `GEMINI_API_KEY` for Nano Banana stills, `vs score` (Lyria), and `vs narrate`
 (Gemini 3.8 TTS; `--voice`/`GEMINI_TTS_VOICE`, default `Charon`).
 See `.env.example`.
 

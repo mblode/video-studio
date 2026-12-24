@@ -210,7 +210,7 @@ describe("v2 validation", () => {
     await expect(loadShotsFile(path)).rejects.toThrow(/must be images/u);
   });
 
-  it("lets Seedance 2.5 mix a first_frame with reference_image packs", async () => {
+  it("refuses a first_frame mixed with reference_image packs on Seedance 2.5 too", async () => {
     const path = await writeShotsFile({
       film: { model: "dreamina-seedance-2-5-260628", title: "T" },
       shots: [
@@ -224,7 +224,7 @@ describe("v2 validation", () => {
         },
       ],
     });
-    await expect(loadShotsFile(path)).resolves.toBeDefined();
+    await expect(loadShotsFile(path)).rejects.toThrow(/cannot be mixed/u);
   });
 
   it("accepts duration -1, 15, and 30; rejects 0 and 31", async () => {
@@ -371,31 +371,6 @@ describe("v2 validation", () => {
     });
     expect(timestamped.some((w) => w.includes("no timestamp plan"))).toBe(
       false
-    );
-  });
-
-  it("wants a mixed-mode frame role first, so image ordinals do not shift", async () => {
-    const { lintShotsFile } = await import("./shots.js");
-    const warnings = lintShotsFile({
-      film: { model: "dreamina-seedance-2-5-260628", title: "T" },
-      shots: [
-        {
-          id: "a",
-          prompt: "use @Image 1 for the pack",
-          references: [
-            {
-              role: "reference_image",
-              type: "image",
-              url: "./stills/pack.png",
-            },
-            { role: "first_frame", type: "image", url: "./stills/key.png" },
-          ],
-          seed: 1,
-        },
-      ],
-    });
-    expect(warnings.some((w) => w.includes("is not the first reference"))).toBe(
-      true
     );
   });
 

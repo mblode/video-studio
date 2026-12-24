@@ -56,6 +56,16 @@ vs status   films/<slug>/shots.json --refresh
 vs download films/<slug>/shots.json
 ```
 
+If the provider never answered the submit, the shot has no task id and `generate` stops with `task_uncertain`. On Ark, `--refresh` also lists the tasks that could be the lost one. Look at a candidate, then attach the right one and run `generate` to collect it:
+
+```bash
+vs status <task-id>
+vs status films/<slug>/shots.json --adopt <shot>=<task-id>
+vs generate films/<slug>/shots.json
+```
+
+A submit refused with an HTTP 4xx is saved as `failed`. Fix the shot and run again; it needs no `--force`.
+
 `--no-wait` on `generate` submits without polling when you want to split submission from collection.
 
 ## Audio mix
@@ -71,7 +81,7 @@ Re-stitch with both whenever a shot is regenerated. Match `--xfade` (and per-sho
 
 ## Concurrency
 
-`--concurrency` defaults to 3 for `generate` and 2 for `stills`. Seedance 2.5 is capped at **1 concurrent task at every resolution** — a 30s generation takes 10–15 minutes, so a six-act film is 60–90 minutes strictly serial. Plan the session around that.
+`--concurrency` defaults to 3 for `generate` and 2 for `stills`. At 4K the provider allows **1 concurrent task** whatever the flag says. A 30s generation on Seedance 2.5 takes 10–15 minutes, so a six-act film at 720p is two waves: about 20–30 minutes.
 
 ## Agent-driven runs
 

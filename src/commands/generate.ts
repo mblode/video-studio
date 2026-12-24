@@ -13,9 +13,11 @@ import {
 import type { ClipSpec, CostEstimate } from "../cost.js";
 import { downloadFile, writeVideoFile } from "../download.js";
 import { formatError, isVsError, VsError } from "../errors.js";
+import { isRefusal } from "../http.js";
 import {
   isComplete,
-  latestRevision,
+  isUnresolved,
+  latestOperation,
   loadManifest,
   saveManifest,
   upsertEntry,
@@ -42,7 +44,6 @@ import type {
   ArkTask,
   Manifest,
   ManifestEntry,
-  ManifestRevision,
   Shot,
   ShotsFile,
 } from "../types.js";
@@ -96,28 +97,6 @@ function selectShots(file: ShotsFile, ids: string[] | undefined): Shot[] {
   });
 }
 
-function latestOperation(
-  entry: ManifestEntry | undefined
-): ManifestRevision | undefined {
-  const revision = latestRevision(entry);
-  if (revision || !entry || (entry.versions?.length ?? 0) > 0) {
-    return revision;
-  }
-  // A v1 unresolved submit has no task id, so manifest migration cannot build
-  // a revision for it. Preserve that exact top-level state without borrowing
-  // identity from an older/selected revision.
-  return {
-    error: entry.error,
-    params: entry.params,
-    payloadHash: entry.payloadHash,
-    status: entry.status,
-    submittedAt: entry.submittedAt,
-    taskId: entry.taskId,
-    updatedAt: entry.updatedAt,
-    version: Math.max(entry.attempts, 1),
-  };
-}
-
 function latestIsInFlight(entry: ManifestEntry | undefined): boolean {
   const latest = latestOperation(entry);
   return Boolean(
@@ -128,9 +107,24 @@ function latestIsInFlight(entry: ManifestEntry | undefined): boolean {
   );
 }
 
-function latestIsUnresolved(entry: ManifestEntry | undefined): boolean {
+/**
+ * The latest take can be collected by task id instead of bought again: it is
+ * still running, or it succeeded and its file never reached the disk (a failed
+ * download, `--no-download`, or a finished task attached with `--adopt`).
+ * `--force` asks for a new take, so it only waits for one that is running.
+ */
+function canReattach(
+  entry: ManifestEntry | undefined,
+  force: boolean
+): boolean {
   const latest = latestOperation(entry);
-  return latest?.status === "submitted" && latest.taskId === "";
+  return (
+    latestIsInFlight(entry) ||
+    (!force &&
+      latest?.status === "succeeded" &&
+      latest.taskId !== "" &&
+      !latest.outputPath)
+  );
 }
 
 function selectPendingShots(
@@ -141,7 +135,7 @@ function selectPendingShots(
 ): Shot[] {
   return shots.filter((shot) => {
     const entry = manifest.entries[shot.id];
-    if (force || latestIsUnresolved(entry) || latestIsInFlight(entry)) {
+    if (force || isUnresolved(entry) || canReattach(entry, force)) {
       return true;
     }
     if (isComplete(entry, shotsDir)) {
@@ -175,7 +169,7 @@ function assertUnresolvedAttempts(
   force: boolean
 ): void {
   const unresolved = shots.filter((shot) =>
-    latestIsUnresolved(manifest.entries[shot.id])
+    isUnresolved(manifest.entries[shot.id])
   );
   if (unresolved.length === 0) {
     return;
@@ -186,7 +180,7 @@ function assertUnresolvedAttempts(
       "task_uncertain",
       `${unresolved.length} shot(s) were submitted but never returned a task id: ${ids}`,
       {
-        hint: `a paid task may exist for each; check and reconcile it in the provider console before passing \`--force\` to submit again and accept paying twice`,
+        hint: `a paid task may exist for each; \`vs status <shots-file> --refresh\` lists the Ark tasks that could match (other providers: check their console), and \`--adopt <shot>=<task-id>\` attaches the right one. Pass \`--force\` only to submit again and accept paying twice`,
       }
     );
   }
@@ -732,10 +726,12 @@ export async function runGenerate(
     assertUnresolvedAttempts(pending, manifest, options.force);
 
     const toSubmit = pending.filter(
-      (shot) => !latestIsInFlight(manifest.entries[shot.id])
+      (shot) => !canReattach(manifest.entries[shot.id], options.force)
     );
     const toReattach = new Set(
-      pending.filter((shot) => latestIsInFlight(manifest.entries[shot.id]))
+      pending.filter((shot) =>
+        canReattach(manifest.entries[shot.id], options.force)
+      )
     );
 
     assertReattachIdentities(toReattach, manifest);
@@ -813,7 +809,21 @@ export async function runGenerate(
         status: "submitted",
       });
       await saveManifest(shotsFilePath, manifest, pass);
-      const task = await client.doStart(callOptions);
+      const task = await client
+        .doStart(callOptions)
+        .catch(async (error: unknown) => {
+          // A refusal is an answer: no task exists, so close the attempt. Any
+          // other failure keeps `submitted`, which blocks a second payment.
+          if (isRefusal(error)) {
+            upsertEntry(manifest, {
+              error: error instanceof Error ? error.message : String(error),
+              shotId: shot.id,
+              status: "failed",
+            });
+            await saveManifest(shotsFilePath, manifest, pass);
+          }
+          throw error;
+        });
       upsertEntry(manifest, {
         params,
         // Hashed once, above, from the PROVIDER'S body, which is what was

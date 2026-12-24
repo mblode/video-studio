@@ -329,6 +329,29 @@ export function latestRevision(
   return entry?.versions?.at(-1) ?? (entry ? legacyRevision(entry) : undefined);
 }
 
+/** The latest attempt, including a v1 submit that never got a task id. */
+export function latestOperation(
+  entry: ManifestEntry | undefined
+): ManifestRevision | undefined {
+  const revision = latestRevision(entry);
+  if (revision || !entry || (entry.versions?.length ?? 0) > 0) {
+    return revision;
+  }
+  // A v1 unresolved submit has no task id, so manifest migration cannot build
+  // a revision for it. Preserve that exact top-level state without borrowing
+  // identity from an older/selected revision.
+  return {
+    error: entry.error,
+    params: entry.params,
+    payloadHash: entry.payloadHash,
+    status: entry.status,
+    submittedAt: entry.submittedAt,
+    taskId: entry.taskId,
+    updatedAt: entry.updatedAt,
+    version: Math.max(entry.attempts, 1),
+  };
+}
+
 export function isRevisionComplete(
   revision: ManifestRevision | undefined,
   manifestDir: string
@@ -376,5 +399,6 @@ export function isInFlight(entry: ManifestEntry | undefined): boolean {
  * exist, so `vs generate` refuses and hands it to the operator instead.
  */
 export function isUnresolved(entry: ManifestEntry | undefined): boolean {
-  return entry?.status === "submitted" && entry.taskId === "";
+  const latest = latestOperation(entry);
+  return latest?.status === "submitted" && latest.taskId === "";
 }

@@ -19,12 +19,12 @@ description: Every vs command and the flags that matter across the pipeline.
 | `vs audio check <files...>` | Exit non-zero unless every file is recorded, unchanged and not `temp` |
 | `vs narrate <lines.tsv>` | Gemini 3.8 TTS per-line VO (`NN\ttext` TSV) |
 | `vs narrate assemble <shots>` | Place lines on the cut → `narration.mp3` |
-| `vs status [shots-or-task]` | Show the manifest and recorded cuts, or fetch one task |
+| `vs status [shots-or-task]` | Show the manifest and recorded cuts, or fetch one task. `--refresh` and `--adopt` [recover a lost submit](/workflow#retakes-and-resumption) |
 | `vs use <shots> <shot> <version>` | Select or roll back a clip revision |
 | `vs download [shots-file]` | Fetch succeeded clips not yet on disk |
 | `vs animatic <shots-file>` | Story reel from stills — $0 of video |
 | `vs screen <shots-file>` | Record who watched a numbered animatic and whether its story is locked |
-| `vs review <shots-file>` | Frame contact sheet plus delivery flags |
+| `vs review <shots-file>` | Contact sheet, one frame a second (`--frames` sets a count), plus delivery flags |
 | `vs stitch <shots-file>` | Assemble clips and title cards |
 | `vs upscale <shots-file>` | Lanczos-upscale finals for delivery (free) |
 | `vs share <video>` | Two-pass compress under a size ceiling |
@@ -80,7 +80,7 @@ record directly; its path is also the render command's JSON `cutRecord` field.
 
 - A plain `vs stitch` with no `--music` / `--narration` is SFX-only and sounds empty
 - Generate at **720p**, then `vs upscale` for delivery (free) — do not default to 1080p generation
-- Seedance 2.5 runs are **strictly serial** (1 concurrent), regardless of `--concurrency`
+- A 4K run generates **one task at a time**, regardless of `--concurrency`
 - Title cards and text overlays are **macOS-only** (rasterised via `qlmanage` and `sips`)
 - `overlays` and a shot's `trim` are applied at stitch time to a derived copy; the generated clip is never modified
 - `vs narrate assemble --xfade` must match `vs stitch --xfade`
@@ -89,8 +89,8 @@ record directly; its path is also the render command's JSON `cutRecord` field.
 
 | Key | Needed for |
 | --- | --- |
-| `AI_GATEWAY_API_KEY` | Default Seedance 2.5 (`bytedance/seedance-2.5`) |
-| `ARK_API_KEY` | BytePlus Seedance 2.x / `dreamina-*` ids |
+| `ARK_API_KEY` | The default Seedance 2.5 and every other `dreamina-*` id |
+| `AI_GATEWAY_API_KEY` | Vercel AI Gateway ids, such as `bytedance/seedance-2.5` |
 | `GEMINI_API_KEY` | Nano Banana stills, `vs score`, `vs narrate` |
 | `GEMINI_TTS_VOICE` (optional) | Default `vs narrate` voice (else `Charon`) |
 

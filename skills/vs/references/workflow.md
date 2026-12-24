@@ -23,9 +23,9 @@ On a film with `film.requireStoryLock`, preflight with `vs generate <shots-file>
 
 The ratio at rung 3 is unchanged on Seedance 2.5 (480p is 45% of 720p's tokens
 at any duration), but the base is 3.75x larger per clip: a 30s 720p act on 2.5
-costs $6.93, where an 8s 720p clip on 2.0 costs $1.33. **Rung 2 therefore
+costs $6.93, where an 8s 720p clip on 2.0 costs $1.21. **Rung 2 therefore
 carries more weight than it used to.** The animatic is the last rung that costs
-nothing, and every paid rung above it is now five times dearer per clip. Cut
+nothing, and every paid rung above it is now over five times dearer per clip. Cut
 the film in the animatic until the order and the act boundaries are settled.
 
 ```bash
@@ -71,7 +71,7 @@ full quality.
 
 ### Drafting a Seedance 2.5 film
 
-**Leave `film.draftModel` unset.** There is no 2.5-fast, and 2.0-fast is not a
+**Leave `film.draftModel` unset.** 2.0-fast is not a
 cheap proxy for a 30s act, it is a refused run: `vs generate --draft` validates
 every shot against `film.draftModel` rather than `film.model`, 2.0-fast is
 documented at 4-15s, and a documented mismatch is a hard error. A 30s film with
@@ -131,8 +131,10 @@ Roll back without moving media:
 node dist/cli.js use films/<slug>/shots.json s06-drive-breaks v001
 ```
 
-An in-flight task is **never resubmitted**: the manifest re-attaches by task id.
-4xx responses are not retried. Result URLs expire in about 24 hours, so
+An in-flight task is **never resubmitted**: the manifest re-attaches by task id,
+and so does a finished take whose file never downloaded. A submit refused with
+an HTTP 4xx is saved as `failed`; nothing was billed, so fix the shot and run
+again without `--force`. Result URLs expire in about 24 hours, so
 `generate` downloads immediately and drops the presigned URL from the manifest
 once the file is on disk.
 
@@ -142,6 +144,21 @@ If a run was interrupted after submission:
 node dist/cli.js status   films/<slug>/shots.json --refresh
 node dist/cli.js download films/<slug>/shots.json
 ```
+
+If the provider never answered the submit, the shot has no task id and
+`generate` stops with `task_uncertain`. On Ark, `--refresh` also lists the tasks
+that could be the lost one, by model, time and settings. The list carries no
+prompt, so look at a candidate before you attach it:
+
+```bash
+node dist/cli.js status films/<slug>/shots.json --refresh
+node dist/cli.js status <task-id>
+node dist/cli.js status films/<slug>/shots.json --adopt <shot>=<task-id>
+node dist/cli.js generate films/<slug>/shots.json      # collects it, no new task
+```
+
+No match is not proof that nothing was billed: check the provider console before
+you pass `--force`.
 
 `status` and `download` both take the shots file positionally. `--no-wait` on
 `generate` submits without polling, which is the deliberate way to split
@@ -155,12 +172,8 @@ another machine, and a generation run is reviewable as a git diff.
 `--concurrency` defaults to 3 for `generate` (the individual account's task
 limit) and 2 for `stills`. Every shot is independent, so they all submit in
 parallel up to that limit. A 4K run is capped at one concurrent task by the
-provider regardless of the flag.
-
-**So is every Seedance 2.5 run**, at every resolution: 1 concurrent, 60 RPM. A
-30s generation takes 10 to 15 minutes, so a six-act film is 60 to 90 minutes
-strictly serial and `--concurrency` changes nothing. Plan the session around
-that, and prefer one considered pass to three hopeful ones.
+provider regardless of the flag. A 30s generation on 2.5 takes 10 to 15 minutes,
+so a six-act film below 4K is two waves: about 20 to 30 minutes.
 
 ## Agent-driven runs
 

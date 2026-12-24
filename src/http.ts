@@ -85,7 +85,7 @@ function isPreSendError(error: unknown): boolean {
 }
 
 const GENERATE_RECOVERY_HINT =
-  "nothing was retried, because replaying a paid request bills twice; check the provider console for a task created just now, adopt it with `vs status <shots-file> --refresh`, and only then re-run `vs generate`";
+  "nothing was retried, because replaying a paid request bills twice; run `vs status <shots-file> --refresh` to list the Ark tasks that could be this one (other providers: check their console), adopt the right one with `--adopt <shot>=<task-id>`, and only then re-run `vs generate`";
 
 /**
  * A request that spends money and did not come back with an answer.
@@ -139,6 +139,33 @@ export class ApiError extends Error {
     this.name = `${provider}ApiError`;
     this.status = status;
   }
+}
+
+/**
+ * 4xx codes that say something about the exchange rather than the request, so
+ * the provider may hold a task all the same: a timeout, a conflict with a
+ * request it already has, and a proxy reporting that the client hung up.
+ */
+const AMBIGUOUS_4XX = new Set([408, 409, 499]);
+
+/**
+ * The provider read a paid request and turned it down, so no task exists.
+ *
+ * Only our own `ApiError` counts, because only this file knows its status is
+ * the provider's answer to our POST. A 4xx relayed by a bridged SDK stays
+ * ambiguous: a gateway in the middle can report one after it has submitted.
+ * Adapters wrap `ApiError` in a `VsError` to add a hint, hence the cause walk.
+ */
+export function isRefusal(error: unknown): boolean {
+  let current: unknown = error;
+  while (current instanceof Error) {
+    if (current instanceof ApiError) {
+      const { status } = current;
+      return status >= 400 && status < 500 && !AMBIGUOUS_4XX.has(status);
+    }
+    current = current.cause;
+  }
+  return false;
 }
 
 /**

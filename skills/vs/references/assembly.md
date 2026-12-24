@@ -22,13 +22,15 @@ previous shot's still, or gets a labelled slate. Outputs are immutable:
 ## `vs review`: the QA gate
 
 ```bash
-node dist/cli.js review films/<slug>/shots.json --frames 3
+node dist/cli.js review films/<slug>/shots.json
 ```
 
-Extracts frames from every downloaded clip into `review/index.md`. It samples
-the **first** frame (0%) and the **last** (~98%) plus mids: the first is your
-identity check against the keyframe, the last is what the cut into the next
-shot lands on.
+Extracts frames from every downloaded clip into `review/index.md`, one a second
+unless `--frames <n>` sets the count per clip. It always samples the **first**
+frame (0%) and the **last** (~98%): the first is your identity check against the
+keyframe, the last is what the cut into the next shot lands on. A few frames per
+clip is too few for a long take, where a defect can come and go between two of
+them.
 
 It also probes each clip and flags a mismatch between what was delivered and
 what was requested (duration, aspect, resolution) with a warning marker. An

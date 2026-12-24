@@ -24,6 +24,12 @@ import type {
  * after this file was written should get a warning at worst, not a refusal.
  */
 
+/** Roles that pin a literal frame, as opposed to an omni reference. */
+export const FRAME_ROLES: ReadonlySet<string> = new Set([
+  "first_frame",
+  "last_frame",
+]);
+
 type DurationSupport =
   | { kind: "range"; min: number; max: number; auto: boolean }
   | { kind: "enum"; values: readonly number[] };
@@ -34,6 +40,15 @@ export interface RateLimits {
   /** Simultaneous in-flight tasks. Overage queues rather than erroring. */
   concurrency: number;
 }
+
+export interface FrameSize {
+  width: number;
+  height: number;
+}
+
+type FrameSizes = Partial<
+  Record<Resolution, Partial<Record<AspectRatio, FrameSize>>>
+>;
 
 type Billing =
   | {
@@ -89,11 +104,17 @@ export type ProviderId = "aisdk" | "ark" | "minimax";
 export interface AuthoringLimits {
   /**
    * True when `first_frame`/`last_frame` and `reference_*` are mutually
-   * exclusive modes. Seedance 2.0 and MiniMax H3 reject the mix; Seedance 2.5
-   * combines them (its own reference-to-video demos bind a scene reference
-   * alongside per-subject ones).
+   * exclusive modes. Every Seedance and MiniMax H3 reject the mix: ModelArk doc
+   * 1520757 says they "are mutually exclusive and cannot be combined", and
+   * Seedance 2.5 answers it with HTTP 400.
    */
   framesExcludeReferences: boolean;
+  /**
+   * True when a shot with a frame role must send `ratio: "adaptive"`. ModelArk
+   * accepts any other ratio at submit on Seedance 2.5 and 2.6, then fails the
+   * task once it starts (`InvalidParameter.TaskTypeConstraint`).
+   */
+  framesRequireAdaptiveRatio: boolean;
   /**
    * True when a local AUDIO reference may go on the wire as a base64 data URL.
    *
@@ -159,6 +180,11 @@ export interface ModelCapabilities extends AuthoringLimits {
    */
   maxInputVideoSeconds?: number;
   billing: Billing;
+  /**
+   * Published pixel dimensions. A tier is a pixel budget, not a short side, so
+   * deriving 720p at 1:1 as 720x720 under-quotes the real 960x960 by 44%.
+   */
+  frameSizes?: FrameSizes;
   limits: RateLimits & {
     /** Per-resolution overrides, e.g. 4K is throttled far harder than 1080p. */
     byResolution?: Partial<Record<Resolution, RateLimits>>;
@@ -182,6 +208,9 @@ export const MODEL_IDS = {
   seedance25: "bytedance/seedance-2.5",
   /** BytePlus ModelArk id. The CLI default, see DEFAULT_VIDEO_MODEL below. */
   seedance25Ark: "dreamina-seedance-2-5-260628",
+  seedance25Flash: "dreamina-seedance-2-5-flash-261115",
+  seedance26: "dreamina-seedance-2-6-261215",
+  seedance26Flash: "dreamina-seedance-2-6-flash-261215",
 } as const;
 
 /**
@@ -207,15 +236,47 @@ export const MODEL_IDS = {
  */
 export const DEFAULT_VIDEO_MODEL: string = MODEL_IDS.seedance25Ark;
 
-/** Seedance 2.5 console rate (USD / 1M tokens) without video input. */
-const SEEDANCE_25_USD_PER_MTOKEN = 10.7;
 /**
- * Console rate WITH video input bound. Note this does not make a region edit
- * cheaper than a fresh pass: the formula bills (input + output) seconds, so a
- * 30s edit on a 30s source is 60s of tokens at the lower rate — about 20% MORE
- * than generating 30s fresh. Region edit buys quality, not savings.
+ * List prices per 1M tokens for the 2.5 and 2.6 series, from the ModelArk
+ * pricing page (docs.byteplus.com/en/docs/ModelArk/model-pricing, read
+ * 24 December 2026). 2.6 Flash is on sale at 20% off until January 2027; the
+ * list price is quoted so the estimate does not go stale when the sale ends.
+ *
+ * The cheaper with-video rate does not make a region edit cheaper than a fresh
+ * pass: the formula bills (input + output) seconds, so a 30s edit on a 30s
+ * source is 60s of tokens at the lower rate, about 20% MORE than generating
+ * 30s fresh. Region edit buys quality, not savings.
  */
-const SEEDANCE_25_USD_PER_MTOKEN_WITH_VIDEO = 6.4;
+const SEEDANCE_25_BILLING: Billing = {
+  kind: "tokens",
+  usdPerMTokenByResolution: {
+    "1080p": 11.7,
+    "480p": 10.7,
+    "4k": 4.7,
+    "720p": 10.7,
+  },
+  usdPerMTokenWithVideoInput: {
+    "1080p": 7,
+    "480p": 6.4,
+    "4k": 2.9,
+    "720p": 6.4,
+  },
+};
+const SEEDANCE_25_FLASH_BILLING: Billing = {
+  kind: "tokens",
+  usdPerMTokenByResolution: { "480p": 7, "720p": 7 },
+  usdPerMTokenWithVideoInput: { "480p": 4.3, "720p": 4.3 },
+};
+const SEEDANCE_26_BILLING: Billing = {
+  kind: "tokens",
+  usdPerMTokenByResolution: { "1080p": 12.8, "4k": 5.2, "720p": 11.7 },
+  usdPerMTokenWithVideoInput: { "1080p": 7.7, "4k": 3.2, "720p": 7 },
+};
+const SEEDANCE_26_FLASH_BILLING: Billing = {
+  kind: "tokens",
+  usdPerMTokenByResolution: { "1080p": 4.2, "480p": 5.2, "720p": 4.7 },
+  usdPerMTokenWithVideoInput: { "1080p": 2.5, "480p": 3.2, "720p": 2.8 },
+};
 
 /**
  * CONFIRMED in ModelArk doc 1520757: integer 4-30s, and `-1` is the API's own
@@ -230,7 +291,16 @@ const SEEDANCE_25_DURATIONS: DurationSupport = {
   min: 4,
 };
 
-/** Product/console ceiling for 2.5 multimodal refs. */
+/**
+ * CONFIRMED in ModelArk doc 1520757: a bound video reference is 2-30s, and all
+ * of them together may not exceed 30s. So 30 is the real worst case for one
+ * shot, not a guess. It has to be set, because with the field undefined
+ * `usdCeilingForClip` returns the LOW estimate and `--max-cost` would enforce a
+ * ceiling against the bottom of its own range on the DEFAULT model.
+ */
+const SEEDANCE_25_MAX_INPUT_VIDEO_SECONDS = 30;
+
+/** CONFIRMED in ModelArk doc 1520757 for Seedance 2.5 and 2.6. */
 const SEEDANCE_25_REFERENCE_SLOTS: ReferenceSlots = {
   first_frame: 1,
   last_frame: 1,
@@ -239,8 +309,14 @@ const SEEDANCE_25_REFERENCE_SLOTS: ReferenceSlots = {
   reference_video: 10,
 };
 
-/** Console card: 1 concurrent task, 60 RPM. */
-const SEEDANCE_25_LIMITS: RateLimits = { concurrency: 1, rpm: 60 };
+/** CONFIRMED in ModelArk doc 1520757 for both Flash models. */
+const SEEDANCE_FLASH_REFERENCE_SLOTS: ReferenceSlots = {
+  first_frame: 1,
+  last_frame: 1,
+  reference_audio: 5,
+  reference_image: 10,
+  reference_video: 5,
+};
 
 /**
  * Seedance 2.0-era authoring envelope. Frame mode and omni-reference mode are
@@ -249,6 +325,7 @@ const SEEDANCE_25_LIMITS: RateLimits = { concurrency: 1, rpm: 60 };
  */
 const SEEDANCE_20_AUTHORING: AuthoringLimits = {
   framesExcludeReferences: true,
+  framesRequireAdaptiveRatio: false,
   inlineAudioRefs: false,
   ordinalBindingIdiom: false,
   // Multi-beat timed-segment shots legitimately need more words than a
@@ -258,9 +335,9 @@ const SEEDANCE_20_AUTHORING: AuthoringLimits = {
 };
 
 /**
- * Seedance 2.5 authoring envelope. Both reference modes compose, local video
- * and audio may be inlined, and an 8-14 reference ordinal pack is the design
- * idiom rather than a smell — so both soft limits are much higher. A 30s act
+ * Seedance 2.5 and 2.6 authoring envelope. Local audio may be inlined, and an
+ * 8-14 reference ordinal pack is the design idiom rather than a smell — so both
+ * soft limits are much higher. A 30s act
  * carries roughly twice the beats of a 15s shot AND an ordinal binding block
  * naming each reference's single job. Do NOT compress ordinal bindings to fit
  * a cap.
@@ -283,7 +360,8 @@ const SEEDANCE_20_AUTHORING: AuthoringLimits = {
  * starts losing beats you paid for.
  */
 const SEEDANCE_25_AUTHORING: AuthoringLimits = {
-  framesExcludeReferences: false,
+  framesExcludeReferences: true,
+  framesRequireAdaptiveRatio: true,
   inlineAudioRefs: true,
   ordinalBindingIdiom: true,
   promptWordLimit: 900,
@@ -299,6 +377,7 @@ const SEEDANCE_25_AUTHORING: AuthoringLimits = {
  */
 const MINIMAX_H3_AUTHORING: AuthoringLimits = {
   framesExcludeReferences: true,
+  framesRequireAdaptiveRatio: false,
   inlineAudioRefs: false,
   ordinalBindingIdiom: true,
   promptCharLimit: 7000,
@@ -341,22 +420,12 @@ const MINIMAX_H3_LIMITS: RateLimits = { concurrency: 3, rpm: 5 };
  * about a bill is expensively. Same reasoning as
  * `DEAREST_KNOWN_USD_PER_SECOND` below.
  */
-const DEAREST_KNOWN_USD_PER_MTOKEN = 7.7;
+const DEAREST_KNOWN_USD_PER_MTOKEN = 12.8;
 
 /**
  * USD per 1M output tokens for Seedance 2.0, by resolution.
  *
- * BytePlus publishes only a RANGE: $3.5-$7.7 without video input, and a cheaper
- * $2.1-$4.7 with it (which is why an image/frame-anchored shot is both more
- * consistent and cheaper). This file used to quote the $7.7 ceiling for every
- * resolution and every variant, because the breakdown was not published.
- *
- * The breakdown below is the real table, read out of ComfyUI's ByteDance
- * partner node (`comfy_api_nodes/apis/bytedance.py`,
- * `SEEDANCE2_PRICE_PER_1K_TOKENS`, x1000 for per-M), which resells Seedance at
- * these rates x1.43. Every value sits inside the published range, and the
- * range's two endpoints ($3.5 mini / $7.7 at 1080p, $2.1 / $4.7 with video) are
- * hit exactly, which is what makes it trustworthy rather than a guess.
+ * CONFIRMED on the ModelArk pricing page, which now publishes the breakdown.
  *
  * Note the 4K trap: 4K's per-token rate is LOWER than 1080p's, which reads
  * like a discount and is not, because 4K burns ~4x the tokens.
@@ -394,6 +463,54 @@ const SEEDANCE_DURATIONS: DurationSupport = {
   kind: "range",
   max: 15,
   min: 4,
+};
+
+/**
+ * CONFIRMED in ModelArk doc 1520757, and shared by the whole 2.x line apart
+ * from 480p, where 2.0 renders 16:9 and 9:16 on a slightly larger frame. The
+ * 2.0 figures also match the frames measured in `OBSERVED_FRAME_SIZE`.
+ */
+const SEEDANCE_25_FRAME_SIZES: FrameSizes = {
+  "1080p": {
+    "16:9": { height: 1080, width: 1920 },
+    "1:1": { height: 1440, width: 1440 },
+    "21:9": { height: 946, width: 2206 },
+    "3:4": { height: 1664, width: 1248 },
+    "4:3": { height: 1248, width: 1664 },
+    "9:16": { height: 1920, width: 1080 },
+  },
+  "480p": {
+    "16:9": { height: 480, width: 854 },
+    "1:1": { height: 640, width: 640 },
+    "21:9": { height: 432, width: 992 },
+    "3:4": { height: 752, width: 560 },
+    "4:3": { height: 560, width: 752 },
+    "9:16": { height: 854, width: 480 },
+  },
+  "4k": {
+    "16:9": { height: 2160, width: 3840 },
+    "1:1": { height: 2880, width: 2880 },
+    "21:9": { height: 1886, width: 4398 },
+    "3:4": { height: 3326, width: 2494 },
+    "4:3": { height: 2494, width: 3326 },
+    "9:16": { height: 3840, width: 2160 },
+  },
+  "720p": {
+    "16:9": { height: 720, width: 1280 },
+    "1:1": { height: 960, width: 960 },
+    "21:9": { height: 630, width: 1470 },
+    "3:4": { height: 1112, width: 834 },
+    "4:3": { height: 834, width: 1112 },
+    "9:16": { height: 1280, width: 720 },
+  },
+};
+const SEEDANCE_20_FRAME_SIZES: FrameSizes = {
+  ...SEEDANCE_25_FRAME_SIZES,
+  "480p": {
+    ...SEEDANCE_25_FRAME_SIZES["480p"],
+    "16:9": { height: 496, width: 864 },
+    "9:16": { height: 864, width: 496 },
+  },
 };
 
 /**
@@ -560,6 +677,7 @@ export const MODEL_REGISTRY: Readonly<Record<string, RegistryEntry>> = {
     confidence: "documented",
     durations: SEEDANCE_DURATIONS,
     fps: DEFAULT_FPS,
+    frameSizes: SEEDANCE_20_FRAME_SIZES,
     limits: { ...INDIVIDUAL_LIMITS, byResolution: { "4k": FOUR_K_LIMITS } },
     // Matches the `(15 + $dur)` worst case ComfyUI's ByteDance node uses to
     // quote a range for the reference and first-last-frame variants, and equals
@@ -586,6 +704,7 @@ export const MODEL_REGISTRY: Readonly<Record<string, RegistryEntry>> = {
     confidence: "documented",
     durations: SEEDANCE_DURATIONS,
     fps: DEFAULT_FPS,
+    frameSizes: SEEDANCE_20_FRAME_SIZES,
     limits: INDIVIDUAL_LIMITS,
     notes: "480p/720p only, the draft-pass model. ~27% cheaper than standard.",
     provider: "ark",
@@ -610,6 +729,7 @@ export const MODEL_REGISTRY: Readonly<Record<string, RegistryEntry>> = {
     confidence: "documented",
     durations: SEEDANCE_DURATIONS,
     fps: DEFAULT_FPS,
+    frameSizes: SEEDANCE_20_FRAME_SIZES,
     limits: INDIVIDUAL_LIMITS,
     notes:
       "480p/720p only, and the cheapest Seedance there is: $3.5/M against standard's $7.0 at the same resolution.",
@@ -621,40 +741,67 @@ export const MODEL_REGISTRY: Readonly<Record<string, RegistryEntry>> = {
     ...SEEDANCE_25_AUTHORING,
     aspectRatios: ASPECT_RATIOS,
     audio: "optional",
-    billing: {
-      kind: "tokens",
-      // Quote the without-video ceiling so estimates never undersell. With
-      // video input the console lists 6.4 USD/M.
-      //
-      // Flat across resolutions, unlike 2.0's table, because the 2.5 console
-      // publishes one rate rather than a per-resolution breakdown. That is
-      // fine: the token formula already scales by w * h, so 1080p costs ~2.25x
-      // 720p at the same rate without a second number.
-      usdPerMTokenByResolution: {
-        "1080p": SEEDANCE_25_USD_PER_MTOKEN,
-        "480p": SEEDANCE_25_USD_PER_MTOKEN,
-        "720p": SEEDANCE_25_USD_PER_MTOKEN,
-      },
-      usdPerMTokenWithVideoInput: {
-        "1080p": SEEDANCE_25_USD_PER_MTOKEN_WITH_VIDEO,
-        "480p": SEEDANCE_25_USD_PER_MTOKEN_WITH_VIDEO,
-        "720p": SEEDANCE_25_USD_PER_MTOKEN_WITH_VIDEO,
-      },
-    },
+    billing: SEEDANCE_25_BILLING,
     confidence: "inferred",
     durations: SEEDANCE_25_DURATIONS,
     fps: DEFAULT_FPS,
-    limits: SEEDANCE_25_LIMITS,
-    // CONFIRMED in ModelArk doc 1520757: a bound video reference is 2-30s, and
-    // all of them together may not exceed 30s. So 30 is the real worst case for
-    // one shot, not a guess. It has to be set, because with the field undefined
-    // `usdCeilingForClip` returns the LOW estimate and `--max-cost` would
-    // enforce a ceiling against the bottom of its own range on the DEFAULT model.
-    maxInputVideoSeconds: 30,
+    frameSizes: SEEDANCE_25_FRAME_SIZES,
+    limits: { ...INDIVIDUAL_LIMITS, byResolution: { "4k": FOUR_K_LIMITS } },
+    maxInputVideoSeconds: SEEDANCE_25_MAX_INPUT_VIDEO_SECONDS,
     notes:
-      "Default id is the BytePlus ModelArk `dreamina-seedance-2-5-260628`, which is the only route that returns a usage block and so the only one whose cost estimate reconciles. `bytedance/seedance-2.5` routes through the Vercel AI Gateway instead, priced from this registry with nothing to check it against. ModelArk doc 1520757 gives the envelope as 480p/720p/1080p at 24fps, 1080p being 10-bit against the others' 8-bit; 4K is Seedance 2.0 only. Generate at 720p anyway and upscale for delivery: 1080p costs 2.25x the tokens and is widely reported to weaken prompt adherence. Confidence stays `inferred` until a live create-task succeeds, which keeps a capability mismatch a warning rather than a refusal.",
+      "Default id is the BytePlus ModelArk `dreamina-seedance-2-5-260628`, which is the only route that returns a usage block and so the only one whose cost estimate reconciles. `bytedance/seedance-2.5` routes through the Vercel AI Gateway instead, priced from this registry with nothing to check it against. Generate at 720p and upscale for delivery: 1080p costs about 2.5x as much and is widely reported to weaken prompt adherence. Confidence stays `inferred`, which keeps a capability mismatch on the default model a warning rather than a refusal.",
     provider: "aisdk",
     referenceSlots: SEEDANCE_25_REFERENCE_SLOTS,
+    resolutions: ["480p", "720p", "1080p", "4k"],
+  },
+  "seedance-2-5-flash": {
+    ...SEEDANCE_25_AUTHORING,
+    aspectRatios: ASPECT_RATIOS,
+    audio: "optional",
+    billing: SEEDANCE_25_FLASH_BILLING,
+    confidence: "documented",
+    durations: SEEDANCE_25_DURATIONS,
+    fps: DEFAULT_FPS,
+    frameSizes: SEEDANCE_25_FRAME_SIZES,
+    limits: INDIVIDUAL_LIMITS,
+    maxInputVideoSeconds: SEEDANCE_25_MAX_INPUT_VIDEO_SECONDS,
+    notes: "480p/720p only, about 35% cheaper than 2.5 at the same length.",
+    provider: "aisdk",
+    referenceSlots: SEEDANCE_FLASH_REFERENCE_SLOTS,
+    resolutions: ["480p", "720p"],
+  },
+  "seedance-2-6": {
+    ...SEEDANCE_25_AUTHORING,
+    aspectRatios: ASPECT_RATIOS,
+    audio: "optional",
+    billing: SEEDANCE_26_BILLING,
+    confidence: "documented",
+    durations: SEEDANCE_25_DURATIONS,
+    fps: DEFAULT_FPS,
+    frameSizes: SEEDANCE_25_FRAME_SIZES,
+    limits: { ...INDIVIDUAL_LIMITS, byResolution: { "4k": FOUR_K_LIMITS } },
+    maxInputVideoSeconds: SEEDANCE_25_MAX_INPUT_VIDEO_SECONDS,
+    notes:
+      "No 480p, so `--draft` is refused unless `film.draftModel` names a model that has it; `dreamina-seedance-2-6-flash-261215` does, at the same 4-30s.",
+    provider: "aisdk",
+    referenceSlots: SEEDANCE_25_REFERENCE_SLOTS,
+    resolutions: ["720p", "1080p", "4k"],
+  },
+  "seedance-2-6-flash": {
+    ...SEEDANCE_25_AUTHORING,
+    aspectRatios: ASPECT_RATIOS,
+    audio: "optional",
+    billing: SEEDANCE_26_FLASH_BILLING,
+    confidence: "documented",
+    durations: SEEDANCE_25_DURATIONS,
+    fps: DEFAULT_FPS,
+    frameSizes: SEEDANCE_25_FRAME_SIZES,
+    limits: INDIVIDUAL_LIMITS,
+    maxInputVideoSeconds: SEEDANCE_25_MAX_INPUT_VIDEO_SECONDS,
+    notes:
+      "The cheapest 30s Seedance. Its per-token rate falls as resolution rises.",
+    provider: "aisdk",
+    referenceSlots: SEEDANCE_FLASH_REFERENCE_SLOTS,
     resolutions: ["480p", "720p", "1080p"],
   },
 };
@@ -762,7 +909,7 @@ export function lookupModel(modelId?: string): ModelCapabilities {
   if (!entry) {
     return fallbackCapabilities(modelId);
   }
-  // The 2.5 family's canonical transport is Gateway (`provider: "aisdk"`), but
+  // The 2.5 and 2.6 families' canonical transport is Gateway (`provider: "aisdk"`), but
   // a dreamina-/doubao-/dola- id is still BytePlus ModelArk. Routing and
   // capabilities.provider have to agree, or `--dry-run` would quote a Gateway
   // film and `vs generate` would POST it to Ark.
@@ -908,6 +1055,28 @@ function durationProblem(
   return undefined;
 }
 
+function ratioProblem(
+  { ratio, references }: ShotCapabilityInput,
+  capabilities: ModelCapabilities
+): string | undefined {
+  if (ratio === undefined) {
+    return undefined;
+  }
+  if (!capabilities.aspectRatios.includes(ratio)) {
+    return `ratio ${ratio} is not supported (supports ${capabilities.aspectRatios.join(", ")})`;
+  }
+  // ModelArk only: the AI SDK bridge omits an `adaptive` ratio from its request.
+  if (
+    ratio !== "adaptive" &&
+    capabilities.framesRequireAdaptiveRatio &&
+    capabilities.provider === "ark" &&
+    references?.some(({ role }) => FRAME_ROLES.has(role))
+  ) {
+    return `a first_frame/last_frame shot must set ratio "adaptive", not ${ratio}; the output takes the frame's own shape`;
+  }
+  return undefined;
+}
+
 function referenceProblems(
   references: readonly { role: ReferenceRole }[],
   slots: ReferenceSlots
@@ -970,13 +1139,11 @@ export function validateShotAgainstModel(
       severity,
     });
   }
-  if (
-    shot.ratio !== undefined &&
-    !capabilities.aspectRatios.includes(shot.ratio)
-  ) {
+  const ratioMessage = ratioProblem(shot, capabilities);
+  if (ratioMessage) {
     problems.push({
       field: "ratio",
-      message: `${label}: ratio ${shot.ratio} is not supported (supports ${capabilities.aspectRatios.join(", ")})`,
+      message: `${label}: ${ratioMessage}`,
       severity,
     });
   }

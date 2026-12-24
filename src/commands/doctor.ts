@@ -134,21 +134,21 @@ function gatewayKeyCheck(ark: boolean): DoctorCheck {
       detail: process.env.AI_GATEWAY_API_KEY
         ? "AI_GATEWAY_API_KEY"
         : "VERCEL_OIDC_TOKEN",
-      label: "AI Gateway auth set (default Seedance 2.5)",
+      label: "AI Gateway auth set",
       status: "ok",
     };
   }
   if (ark) {
     return {
       detail:
-        "needed for the default model `bytedance/seedance-2.5`; ARK_API_KEY covers BytePlus films",
+        "only needed for a film whose film.model is a Gateway id, such as bytedance/seedance-2.5",
       label: "AI_GATEWAY_API_KEY not set",
       status: "skip",
     };
   }
   return {
     detail:
-      "add `AI_GATEWAY_API_KEY=...` (default Seedance 2.5 via AI Gateway) or `ARK_API_KEY=...` (BytePlus ModelArk) to .env",
+      "add `ARK_API_KEY=...` (BytePlus ModelArk, the default Seedance 2.5) or `AI_GATEWAY_API_KEY=...` (Vercel AI Gateway models) to .env",
     label: "no video API key",
     status: "fail",
   };
@@ -161,11 +161,12 @@ function keyChecks(): DoctorCheck[] {
     ark
       ? {
           detail: `base URL: ${baseUrl()}`,
-          label: "ARK_API_KEY set",
+          label: "ARK_API_KEY set (default Seedance 2.5)",
           status: "ok",
         }
       : {
-          detail: "needed for BytePlus Seedance 2.x and `vs status <task-id>`",
+          detail:
+            "needed for the default Seedance 2.5, every other dreamina-* id and `vs status <task-id>`",
           label: "ARK_API_KEY not set",
           status: "skip",
         },

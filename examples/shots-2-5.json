@@ -70,7 +70,7 @@
         {
           "type": "image",
           "url": "./stills/a2-radio-room.png",
-          "role": "first_frame"
+          "role": "reference_image"
         },
         {
           "type": "image",

@@ -177,7 +177,7 @@ describe("validateShotAgainstModel", () => {
     });
   });
 
-  it("resolves Seedance 2.5 with 4-30s, a 1080p ceiling, and concurrency 1", () => {
+  it("resolves Seedance 2.5 with 4-30s, up to 4K, and three tasks below 4K", () => {
     const model = lookupModel("dreamina-seedance-2-5-260628");
     expect(model.known).toBe(true);
     expect(model.family).toBe("seedance-2-5");
@@ -185,24 +185,85 @@ describe("validateShotAgainstModel", () => {
     expect(lookupModel(MODEL_IDS.seedance25).provider).toBe("aisdk");
     expect(model.confidence).toBe("inferred");
     expect(model.durations).toMatchObject({ auto: true, max: 30, min: 4 });
-    expect(model.resolutions).toEqual(["480p", "720p", "1080p"]);
+    expect(model.resolutions).toEqual(["480p", "720p", "1080p", "4k"]);
     expect(modelRateLimits(model.id, "720p")).toEqual({
+      concurrency: 3,
+      rpm: 180,
+    });
+    expect(modelRateLimits(model.id, "4k")).toEqual({
       concurrency: 1,
-      rpm: 60,
+      rpm: 15,
     });
     expect(usdPerMToken(model, "720p")).toBe(10.7);
     expect(
       validateShotAgainstModel(model.id, { duration: 24, resolution: "720p" })
     ).toEqual([]);
-    // 1080p and auto are both in 2.5's documented envelope (ModelArk 1520757),
-    // so neither is a capability problem. 4K is not: that is 2.0 only.
-    expect(validateShotAgainstModel(model.id, { resolution: "1080p" })).toEqual(
-      []
-    );
+    // 1080p, 4K and auto are all in 2.5's documented envelope (ModelArk
+    // 1330310 and 1520757), so none is a capability problem. 2K is not.
+    for (const resolution of ["1080p", "4k"] as const) {
+      expect(validateShotAgainstModel(model.id, { resolution })).toEqual([]);
+    }
     expect(validateShotAgainstModel(model.id, { duration: -1 })).toEqual([]);
     expect(
-      validateShotAgainstModel(model.id, { resolution: "4k" })
+      validateShotAgainstModel(model.id, { resolution: "2k" })
     ).toMatchObject([{ field: "resolution", severity: "warning" }]);
+  });
+
+  it("refuses 480p on Seedance 2.6, which has none, and takes it on 2.6 Flash", () => {
+    expect(
+      validateShotAgainstModel(MODEL_IDS.seedance26, { resolution: "480p" })
+    ).toMatchObject([{ field: "resolution", severity: "error" }]);
+    expect(
+      validateShotAgainstModel(MODEL_IDS.seedance26Flash, {
+        duration: 30,
+        resolution: "480p",
+      })
+    ).toEqual([]);
+  });
+
+  it("caps both Flash models at 10 images where 2.6 takes 30", () => {
+    const references = Array.from({ length: 11 }, () => ({
+      role: "reference_image",
+    }));
+    for (const id of [MODEL_IDS.seedance25Flash, MODEL_IDS.seedance26Flash]) {
+      expect(validateShotAgainstModel(id, { references })).toMatchObject([
+        { field: "references", severity: "error" },
+      ]);
+    }
+    expect(
+      validateShotAgainstModel(MODEL_IDS.seedance26, { references })
+    ).toEqual([]);
+  });
+
+  it("wants an adaptive ratio on a 2.5 or 2.6 frame shot, and only there", () => {
+    const frame = { references: [{ role: "first_frame" }] };
+    expect(
+      validateShotAgainstModel(MODEL_IDS.seedance26, {
+        ...frame,
+        ratio: "16:9",
+      })
+    ).toMatchObject([{ field: "ratio", severity: "error" }]);
+    expect(
+      validateShotAgainstModel(MODEL_IDS.seedance25Ark, {
+        ...frame,
+        ratio: "16:9",
+      })
+    ).toMatchObject([{ field: "ratio", severity: "warning" }]);
+    expect(
+      validateShotAgainstModel(MODEL_IDS.seedance26, {
+        ...frame,
+        ratio: "adaptive",
+      })
+    ).toEqual([]);
+    expect(
+      validateShotAgainstModel(MODEL_IDS.seedance26, {
+        ratio: "16:9",
+        references: [{ role: "reference_image" }],
+      })
+    ).toEqual([]);
+    expect(
+      validateShotAgainstModel(standard, { ...frame, ratio: "16:9" })
+    ).toEqual([]);
   });
 });
 
@@ -271,13 +332,16 @@ describe("authoring limits are capability data, not model names", () => {
   // predicate in src/shots.ts. The point of the flags is that a new model
   // declares what it can do instead of being added to four `if`s, so these
   // tests read the flags rather than asserting which model has them.
-  it("lets 2.5 combine frame and reference modes where 2.0 cannot", () => {
-    expect(lookupModel(MODEL_IDS.seedance25).framesExcludeReferences).toBe(
-      false
-    );
-    expect(lookupModel(MODEL_IDS.seedance20).framesExcludeReferences).toBe(
-      true
-    );
+  it("keeps frame and reference modes apart on every Seedance", () => {
+    for (const id of [
+      MODEL_IDS.seedance20,
+      MODEL_IDS.seedance25,
+      MODEL_IDS.seedance25Flash,
+      MODEL_IDS.seedance26,
+      MODEL_IDS.seedance26Flash,
+    ]) {
+      expect(lookupModel(id).framesExcludeReferences, id).toBe(true);
+    }
   });
 
   it("permits inlined local video/audio only where the model accepts it", () => {
@@ -373,6 +437,40 @@ describe("registry rate tables", () => {
         );
       }
     }
+  });
+});
+
+describe("Seedance 2.5 and 2.6 list prices", () => {
+  // USD per 1M tokens, without then with video input, off the ModelArk pricing
+  // page. 2.6 Flash is the list price, not the launch discount.
+  it.each([
+    [MODEL_IDS.seedance25Ark, "480p", 10.7, 6.4],
+    [MODEL_IDS.seedance25Ark, "720p", 10.7, 6.4],
+    [MODEL_IDS.seedance25Ark, "1080p", 11.7, 7],
+    [MODEL_IDS.seedance25Ark, "4k", 4.7, 2.9],
+    [MODEL_IDS.seedance25Flash, "480p", 7, 4.3],
+    [MODEL_IDS.seedance25Flash, "720p", 7, 4.3],
+    [MODEL_IDS.seedance26, "720p", 11.7, 7],
+    [MODEL_IDS.seedance26, "1080p", 12.8, 7.7],
+    [MODEL_IDS.seedance26, "4k", 5.2, 3.2],
+    [MODEL_IDS.seedance26Flash, "480p", 5.2, 3.2],
+    [MODEL_IDS.seedance26Flash, "720p", 4.7, 2.8],
+    [MODEL_IDS.seedance26Flash, "1080p", 4.2, 2.5],
+  ] as const)("%s at %s", (id, resolution, base, withVideo) => {
+    const model = lookupModel(id);
+    expect(usdPerMToken(model, resolution)).toBe(base);
+    expect(usdPerMToken(model, resolution, { videoInput: true })).toBe(
+      withVideo
+    );
+  });
+
+  it("quotes an unknown model at the dearest rate in the registry", () => {
+    const dearest = Math.max(
+      ...Object.values(MODEL_REGISTRY).flatMap(({ billing }) =>
+        billing.kind === "tokens" ? Object.values(rates(billing)) : []
+      )
+    );
+    expect(usdPerMToken(lookupModel("seedance-9-9"), "720p")).toBe(dearest);
   });
 });
 
