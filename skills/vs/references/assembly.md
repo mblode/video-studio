@@ -37,6 +37,11 @@ what was requested (duration, aspect, resolution) with a warning marker. An
 `adaptive` ratio skips the aspect check, because the delivered frame is only
 known after generation.
 
+It also warns when the last second or more of a clip (or of its `trim`) barely
+moves. The check is advisory and records no verdict. A small movement on a
+static frame can trip it, so watch the clip. For a hold you want, set
+`"intentionalHold": true` on the shot.
+
 Run it on the draft pass before approving shots for the final.
 
 ## `vs stitch`: the cut

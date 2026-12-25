@@ -158,9 +158,12 @@ export function escapeDrawtext(text: string): string {
     .replaceAll("%", "\\%");
 }
 
-export async function runFfmpeg(args: string[]): Promise<void> {
+export async function runFfmpeg(args: string[]): Promise<string> {
   try {
-    await execFileAsync("ffmpeg", args, { maxBuffer: 32 * 1024 * 1024 });
+    const { stdout } = await execFileAsync("ffmpeg", args, {
+      maxBuffer: 32 * 1024 * 1024,
+    });
+    return stdout;
   } catch (error) {
     if (isEnoent(error)) {
       throw notInstalled("ffmpeg", error);

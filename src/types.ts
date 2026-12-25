@@ -192,6 +192,8 @@ export interface Shot {
    * a 4s minimum-length take can be cut as a 1.5s beat.
    */
   trim?: { duration: number; start: number };
+  /** The clip is meant to end on a still moment, so `vs review` skips the held-tail warning. */
+  intentionalHold?: boolean;
 }
 
 export interface TitleCard {

@@ -324,7 +324,9 @@ is otherwise the subtitle channel.
 ## Realtime motion
 
 Seedance renders soft vocabulary literally as slow motion. Prefer brisk,
-realtime verbs. The linter warns when a prompt piles soft terms.
+realtime verbs. The linter reads `promptPreamble` and the shot prompt together.
+It warns on two slow directions ("gentle acting", "slow camera") or a pile of
+soft terms. Physical descriptions ("soft light") do not count.
 
 ## Binding references
 
