@@ -6,7 +6,13 @@ import { assertFfmpeg, frameAtArgs, probeClip, runFfmpeg } from "../ffmpeg.js";
 import { isComplete, loadManifest, selectedRevision } from "../manifest.js";
 import type { Pass } from "../paths.js";
 import { passSuffix, resolveOutput } from "../paths.js";
-import { frameTimestamps, probeWarnings, renderIndexMd } from "../review.js";
+import {
+  frameTimestamps,
+  heldTailWarning,
+  motionArgs,
+  probeWarnings,
+  renderIndexMd,
+} from "../review.js";
 import type { ReviewRow } from "../review.js";
 import { lintShotsFile } from "../shots.js";
 import type { Manifest, ShotsFile } from "../types.js";
@@ -157,6 +163,19 @@ export async function runReview(
       frameFiles.push(frameFile);
     }
     const warnings = probeWarnings(probe, reviewedEntry.params);
+    if (!shot.intentionalHold) {
+      const args = motionArgs(clipPath, shot.trim);
+      if (options.dryRun) {
+        heading(`# ${shot.id} held-tail check`);
+        line(`ffmpeg ${args.join(" ")}`);
+      } else {
+        const held = heldTailWarning(await runFfmpeg(args));
+        if (held) {
+          warnings.push(held);
+          warn(`${shot.id}: ${held}`);
+        }
+      }
+    }
     rows.push({
       entry: reviewedEntry,
       frameFiles,

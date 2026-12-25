@@ -141,25 +141,33 @@ const SLOW_MOTION_TERMS = [
   "slow-motion",
 ];
 const MAX_SLOW_TERMS = 2;
+// "soft", "calm" and "subtle" mostly describe light, cloth and faces, so they
+// only count when they direct the camera or a performance.
+const SLOW_DIRECTION =
+  /\b(?:slow|soft|gentle|calm|subtle|serene|languid)(?:,?[\s-]+(?:and|steady|smooth|quiet))?[\s-]+(?:camera|motion|movements?|animation|acting|performance|action|gestures?|pac(?:e|ing)|push(?:-in)?|pull-?back|pan|zoom|dolly|tilt|drift)\b(?![\s-]+blur)/giu;
+const NEGATED_SLOW =
+  /\b(?:no|not|never|without|avoid)[\s-]+(?:slow|soft|gentle)[\s-]*\w*/giu;
+const MAX_SLOW_DIRECTIONS = 1;
 
 function wordCount(text: string): number {
   return text.trim().split(/\s+/u).filter(Boolean).length;
 }
 
-/** Count total occurrences of slow/soft motion terms in a prompt (case-insensitive). */
-function slowMotionTermCount(text: string): number {
-  const lower = text.toLowerCase();
-  let total = 0;
+function slowMotionWarning(shotId: string, text: string): string | undefined {
+  const lower = text.toLowerCase().replaceAll(NEGATED_SLOW, " ");
+  const found: string[] = lower.match(SLOW_DIRECTION) ?? [];
+  const directions = found.length;
+  // Matched phrases are removed so "gentle acting" is not counted twice.
+  const rest = lower.replaceAll(SLOW_DIRECTION, " ");
   for (const term of SLOW_MOTION_TERMS) {
-    let from = 0;
-    let index = lower.indexOf(term, from);
-    while (index !== -1) {
-      total += 1;
-      from = index + term.length;
-      index = lower.indexOf(term, from);
+    for (let i = rest.split(term).length; i > 1; i -= 1) {
+      found.push(term.trim());
     }
   }
-  return total;
+  if (directions <= MAX_SLOW_DIRECTIONS && found.length <= MAX_SLOW_TERMS) {
+    return;
+  }
+  return `${shotId}: ${found.length} slow/soft motion terms incl. promptPreamble (${[...new Set(found)].map((term) => `"${term}"`).join(", ")}) — Seedance renders these as slow-motion; use realtime, brisk motion verbs unless the slowness is intended`;
 }
 
 const ratioSchema = z.enum(ASPECT_RATIOS);
@@ -220,6 +228,7 @@ const shotSchema = z
     id: z
       .string()
       .regex(ID_PATTERN, "shot id must be alphanumeric/dash/underscore"),
+    intentionalHold: z.boolean().optional(),
     output: z.string().optional(),
     prompt: z.string().min(1),
     ratio: ratioSchema.optional(),
@@ -783,11 +792,12 @@ function lintOneShot(shot: Shot, file: ShotsFile, modelId: string): string[] {
       `${shot.id}: prompt is ${words} words (incl. promptPreamble and castPrompt) — even a multi-beat shot degrades past ~${promptWordLimit}; move shared style into film.promptPreamble, trim to the timed beats, or split the shot`
     );
   }
-  const slowTerms = slowMotionTermCount(shot.prompt);
-  if (slowTerms > MAX_SLOW_TERMS) {
-    warnings.push(
-      `${shot.id}: ${slowTerms} slow/soft motion terms — Seedance renders these as slow-motion; use realtime, brisk, energetic motion verbs instead`
-    );
+  const slowWarn = slowMotionWarning(
+    shot.id,
+    [file.film.promptPreamble, shot.prompt].filter(Boolean).join(" ")
+  );
+  if (slowWarn) {
+    warnings.push(slowWarn);
   }
   const beatWarn = longShotMissingBeats(
     shot.id,

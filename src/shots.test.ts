@@ -515,6 +515,28 @@ describe("v2 validation", () => {
     expect(slow[0]?.startsWith("languid:")).toBe(true);
   });
 
+  it.each([
+    ["Expressive but gentle acting. One action, slow camera.", "she runs", 1],
+    ["", "soft, slow movement as the camera pushes in", 0],
+    ["", "slow, steady camera and calm movements", 1],
+    [
+      "Rounded soft characters, soft warm light, calm sea, subtle grain.",
+      "a slow cooker beside a soft wool scarf; he sprints past",
+      0,
+    ],
+    ["Realtime speed, no slow motion, never slow camera.", "she runs", 0],
+    ["", "one slow push-in as he slams the door", 0],
+  ])("lintShotsFile slow direction: %s %s", async (preamble, prompt, count) => {
+    const { lintShotsFile } = await import("./shots.js");
+    const warnings = lintShotsFile({
+      film: { promptPreamble: preamble, title: "T" },
+      shots: [{ id: "a", prompt, seed: 1 }],
+    });
+    expect(
+      warnings.filter((w) => w.includes("slow/soft motion terms"))
+    ).toHaveLength(count);
+  });
+
   it("lintShotsFile counts the promptPreamble toward the word budget", async () => {
     const { lintShotsFile } = await import("./shots.js");
     const preamble = Array.from({ length: 400 }, () => "style").join(" ");

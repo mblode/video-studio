@@ -1,6 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-import { frameTimestamps, probeWarnings } from "./review.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { runFfmpeg } from "./ffmpeg.js";
+import {
+  frameTimestamps,
+  heldTailWarning,
+  motionArgs,
+  probeWarnings,
+} from "./review.js";
 import type { ManifestEntry } from "./types.js";
 
 const params: NonNullable<ManifestEntry["params"]> = {
@@ -74,5 +84,58 @@ describe("probeWarnings", () => {
 
   it("is silent when no params were recorded", () => {
     expect(probeWarnings({ duration: 6, height: 480, width: 854 })).toEqual([]);
+  });
+});
+
+describe("held tail", () => {
+  let dir = "";
+  const clip = (name: string) => join(dir, `${name}.mp4`);
+
+  // Synthetic clips: a full-frame moving test pattern, optionally frozen on its
+  // last frame.
+  const render = (name: string, moving: number, frozen: number) =>
+    runFfmpeg([
+      "-v",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      `testsrc2=size=320x180:rate=24:duration=${moving}`,
+      "-vf",
+      `tpad=stop_mode=clone:stop_duration=${frozen}`,
+      "-pix_fmt",
+      "yuv420p",
+      clip(name),
+    ]);
+  const check = async (
+    name: string,
+    trim?: { duration: number; start: number }
+  ) => heldTailWarning(await runFfmpeg(motionArgs(clip(name), trim)));
+
+  beforeAll(async () => {
+    dir = await mkdtemp(join(tmpdir(), "vs-held-"));
+    await render("moving", 4, 0);
+    await render("short-settle", 3.5, 0.5);
+    await render("held", 2.5, 1.5);
+  });
+  afterAll(async () => {
+    await rm(dir, { force: true, recursive: true });
+  });
+
+  it("flags a clip that freezes before its end", async () => {
+    await expect(check("held")).resolves.toMatch(
+      /held or frozen tail: the last 1\.\d\ds/u
+    );
+  });
+
+  it("is silent on continuous motion and a brief settle", async () => {
+    await expect(check("moving")).resolves.toBeUndefined();
+    await expect(check("short-settle")).resolves.toBeUndefined();
+  });
+
+  it("only checks the part of the clip the trim keeps", async () => {
+    await expect(
+      check("held", { duration: 2.5, start: 0 })
+    ).resolves.toBeUndefined();
   });
 });

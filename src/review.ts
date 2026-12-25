@@ -91,6 +91,45 @@ export function probeWarnings(
   return warnings;
 }
 
+const MOTION_SAMPLES_PER_SECOND = 4;
+/** Mean luma change (of 255) under which a quarter second reads as a held frame: blinks sit at 0.6-1.6, camera drift near 5. */
+const HELD_FRAME_DIFF = 2;
+const MIN_HELD_SECONDS = 1;
+
+/** Prints the mean change between frames a quarter second apart, over the part of the clip the cut uses. */
+export function motionArgs(
+  input: string,
+  trim?: { duration: number; start: number }
+): string[] {
+  return [
+    "-v",
+    "error",
+    ...(trim ? ["-ss", String(trim.start), "-t", String(trim.duration)] : []),
+    "-i",
+    input,
+    "-an",
+    "-vf",
+    `fps=${MOTION_SAMPLES_PER_SECOND}:round=down,scale=160:90,format=gray,tblend=all_mode=difference,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-`,
+    "-f",
+    "null",
+    "-",
+  ];
+}
+
+/** Advisory only: a small movement on a static frame also reads as held. */
+export function heldTailWarning(motionOutput: string): string | undefined {
+  const diffs = Array.from(
+    motionOutput.matchAll(/YAVG=(?<diff>[\d.]+)/gu),
+    (match) => Number(match.groups?.diff)
+  );
+  const lastMoving = diffs.findLastIndex((diff) => diff >= HELD_FRAME_DIFF);
+  const held = (diffs.length - 1 - lastMoving) / MOTION_SAMPLES_PER_SECOND;
+  if (held < MIN_HELD_SECONDS) {
+    return;
+  }
+  return `held or frozen tail: the last ${held.toFixed(2)}s barely move — watch it, then trim it, retake with an action that runs to the end, or set "intentionalHold": true on the shot`;
+}
+
 export interface ReviewRow {
   entry?: ManifestEntry;
   frameFiles: string[];
