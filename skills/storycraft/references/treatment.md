@@ -137,6 +137,11 @@ story to the budget here, in prose, where trimming is free.
 - [ ] Act beats in order, behind an intro line stating runtime and generation
       count
 
+For a film with a hero, from `first-acts.md`:
+
+- [ ] One thing the hero does that earns the viewer's side
+- [ ] What the money or object is for, and what failing costs, shown not said
+
 Six more, from `tentpoles.md`. They are checks for a story with a character
 and a middle; for a film under about two minutes use the first, second and last
 and read "When not to use this" there.

@@ -1,6 +1,6 @@
 ---
 name: storycraft
-description: Story and screen-development craft for the video-studio film pipeline, drawn from Disney, Pixar (the 22 rules), and DreamWorks practice. Covers writing the treatment, style bible, beat sheet, screenplay, and shot list, plus structure (Story Spine, three-act, Save the Cat), character (want vs need, arc), theme, and stakes. Use when the user says "write a treatment", "draft a beat sheet", "write the screenplay", "build a style bible", "write the shot list", "what's the story", "is my story working", "fix the second act", "what's the theme", "the protagonist is passive", "raise the stakes", or "apply Pixar's rules". For turning these documents into shots.json/stills.json use seedance; for image prompts use nano-banana-2.
+description: Story and screen-development craft for the video-studio film pipeline, drawn from Disney, Pixar (the 22 rules), and DreamWorks practice. Covers writing the treatment, style bible, beat sheet, screenplay, and shot list, plus structure (Story Spine, three-act, Save the Cat), character (want vs need, arc), theme, and stakes. Use when the user says "write a treatment", "draft a beat sheet", "write the screenplay", "build a style bible", "write the shot list", "what's the story", "is my story working", "fix the second act", "what's the theme", "the protagonist is passive", "I don't care about the hero", "the ending falls flat", "raise the stakes", or "apply Pixar's rules". For turning these documents into shots.json/stills.json use seedance; for image prompts use nano-banana-2.
 ---
 
 # Storycraft
@@ -46,6 +46,7 @@ Design the ending before the middle. Stack the documents so each one commits som
 | Writing                                                                          | Read                             |
 | -------------------------------------------------------------------------------- | -------------------------------- |
 | Any story question (structure, character, theme, stakes, getting unstuck)        | `references/story-principles.md` |
+| Nobody cares about the hero, or the opening sags: sympathy, rooting interest, stakes | `references/first-acts.md` |
 | The treatment: logline, throughline, final image, narration voice                | `references/treatment.md`        |
 | The style bible: STYLE / PALETTE / CHARACTER / PROP blocks, north stars, secrets | `references/style-bible.md`      |
 | The beat sheet: one row per generation (act or beat), pacing budget, audits      | `references/beat-sheet.md`       |
@@ -72,7 +73,8 @@ Common story failures, framed from Pixar's rules:
 | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `references/story-principles.md` | Any story question. Pixar's 22 rules, structure frameworks, character, theme, stakes, studio practice |
 | `references/theme-and-structure.md` | Deciding the theme, or a structure will not hold. Theme as an argument, the dialectic, why each beat happens, acts as arguments |
-| `references/tentpoles.md`        | A story is not working. Michael Arndt's six tentpoles, the Toy Story 3 mistake at each, a short-film reduction, when not to use it |
+| `references/first-acts.md`       | The viewer does not care. Michael Arndt on earning sympathy and rooting interest |
+| `references/tentpoles.md`        | A story or its ending is not working. Michael Arndt's six tentpoles, the Toy Story 3 mistake at each, the last two minutes, a closing line that falls flat, a short-film reduction |
 | `references/treatment.md`        | Writing the treatment. Logline, throughline, final-image-first, voice                                 |
 | `references/style-bible.md`      | Writing the style bible. Block craft, palette as emotion, north stars, secrets as story devices       |
 | `references/beat-sheet.md`       | Writing the beat sheet. Structure to rows, pacing budget, the audit patterns                          |
