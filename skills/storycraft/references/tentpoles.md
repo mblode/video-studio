@@ -13,6 +13,7 @@ before applying any of them to a film under two minutes.
 
 - [Source](#source)
 - [The six tentpoles](#the-six-tentpoles)
+- [The last two minutes](#the-last-two-minutes)
 - [Plot backwards](#plot-backwards)
 - [The note behind the note](#the-note-behind-the-note)
 - [Drive at the ugly truth](#drive-at-the-ugly-truth)
@@ -132,6 +133,52 @@ sixth the ending, because that is what each one is for.
   the character [59:13]? Arndt's other examples are "adventure" in Up [1:08:49,
   1:09:29] and "the richest man in town" in It's a Wonderful Life [1:10:09]. An
   epiphany the audience reached an hour ago fails the first test.
+
+## The last two minutes
+
+From Arndt's later lecture,
+[Endings](https://www.youtube.com/watch?v=gWHfsEJ5JJo) (times approximate,
+feature films, offered as tools and not rules [04:31]). It adds to tentpoles 5
+and 6.
+
+- **The ally takes the other side** [21:01]. At the low point the person
+  closest to the hero adopts the opposing view. From the villain it is expected;
+  from the friend it costs.
+- **Commit before the proof** [22:03]. The hero acts on the belief while it
+  still looks like a mistake, so the viewer wants to say "don't".
+- **The act is the argument** [22:03]. No speech. Mute the clip: the deed alone
+  must show which belief was chosen.
+- **Three turns, close together** [41:36, 45:34]. What happens, the
+  relationship and the belief each reverse, the most important last. The outer
+  one may stay lost [85:22].
+- **Set it where the opposing belief is strongest** (Endings addendum): the
+  pageant stage, the wedding.
+
+Do not plot a first draft from these; Arndt uses them to revise one [69:30].
+In a short, keep the first three and let one person carry the ally's role and
+the opposing view. A piece with no friend to lose skips the first.
+
+### A closing line the viewer can understand
+
+Our adaptation, not Arndt's. Check this whenever a treatment ends on a
+narrator's or character's line. A poetic one often reads as a greeting card,
+because the viewer has nothing to hang it on. Cutting it is one fix. The other
+has three steps, and the third is the one that gets forgotten:
+
+1. Early, someone with good reason states the sensible opposing rule, in plain
+   words.
+2. At the low point, that rule turns out to be right.
+3. The last line **is those same words**, now meaning something larger.
+
+Invented example: a mountain hut warden tells a new guide, "Never go further
+than you can see the hut." The guide thinks it timid and follows a lost hiker's
+trail into cloud; the hut vanishes and so does the trail. The warden's lamp
+brings them both down. A season later the guide hangs the lamp in the window
+and says the same sentence to the next trainee. It had meant stay close. Now it
+means make sure someone can be seen from out there.
+
+Do not use it if the rule was foolish (then there is no argument), or if the
+last picture already says it without words.
 
 ## Plot backwards
 
