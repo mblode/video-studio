@@ -1,6 +1,19 @@
 # First principles: what `vs` should do next
 
-Written 24 December 2026 against commit c7371a5. Nothing here is built yet. Film evidence is given as ratios only; the films are private.
+Written 24 December 2026 against commit c7371a5. Film evidence is given as ratios only; the films are private.
+
+## Status at c9263bd (29 December 2026)
+
+Most of this plan has shipped. The sections below are kept as the record of why, so "today" and the line numbers in them mean c7371a5.
+
+| Slice | State |
+| --- | --- |
+| 1. Seedance facts | Done in #14. 2.6 and both Flash models are registered; the default is still 2.5. |
+| 2. Refusal or lost answer | Done in #14, including `vs status --refresh` and `--adopt`. |
+| 3. Look at every second | Done in #14. |
+| 4. Test the story first | The reel warning is done in #15. Planned-versus-bought seconds and naming under-used shots are open. |
+| 5. Real Draft mode | Open. `docs/cost-ladder.mdx` still says a shared seed carries the composition over. |
+| 6. Remove MiniMax | Done in #16. |
 
 ## The job
 
@@ -81,6 +94,8 @@ Unconfirmed: [one blog](https://en.kocpc.com.tw/archives/29397) claims 45 second
 **Delete** the MiniMax adapter. It is 286 lines plus 217 of tests, and no film reviewed here used it. Its case was price: $0.08 a second at 768P. Seedance 2.6 Flash now lists about $0.10 at 720p, on a provider that returns billed usage.
 
 ## Slices, in order
+
+Slices 1, 2, 3 and 6 are done, and slice 4 is partly done. See Status above.
 
 ### 1. Make the Seedance facts true
 

@@ -23,6 +23,7 @@ it, delete it.
 | Consult when | File |
 | --- | --- |
 | Writing or fixing a shot prompt, or touching the shots schema | `skills/seedance/` |
+| Choosing a short film's story shape, or testing it against 383 real shorts | `skills/short-film-patterns/` |
 | Writing a treatment, beat sheet, or shot list | `skills/storycraft/` |
 | Generating stills or keyframe boards | `skills/nano-banana-2/` |
 | Driving the CLI through a film, end to end | `skills/vs/` |

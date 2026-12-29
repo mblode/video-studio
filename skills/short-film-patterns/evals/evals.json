@@ -1,0 +1,49 @@
+{
+  "skill_name": "short-film-patterns",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I have a four-minute animated idea: a grandmother's teapot is handed down through three generations. It feels like a list of scenes. What do good shorts do here?",
+      "expected_output": "Names the life-span problem, pulls real comparable films with the finder, traces the teapot as states whose meaning changes, and proposes a single turn caused by a character.",
+      "files": [],
+      "assertions": [
+        "Runs scripts/find.mjs or cites rows from data/films.jsonl instead of recalling films from memory",
+        "Uses Crac or another life-span film as a comparison and says what to borrow",
+        "States what the teapot means at the start, middle and end",
+        "Identifies who causes the turn and what it costs them",
+        "Does not present a percentage from the dataset as a rule"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Our short's hero learns generosity when a stranger gives him a coat. At the end he tears up a contract. The test audience understood it but wasn't moved. Why?",
+      "expected_output": "Diagnoses that the hero never makes the film's own gesture, and that the cost is missing rather than the clarity.",
+      "files": [],
+      "assertions": [
+        "Points out that the climax uses a different currency from the gift",
+        "Suggests one action that settles both plots",
+        "Separates the diagnosis from the proposed fix"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Write the Seedance prompts for shot 4.",
+      "expected_output": "Does not use this skill; routes to seedance.",
+      "files": [],
+      "assertions": ["The skill is not triggered, or hands off to seedance"]
+    }
+  ],
+  "routing": {
+    "should_trigger": [
+      "Find comps for this short",
+      "How do wordless animated films tell the story?",
+      "Is this short film idea strong enough?",
+      "Our ending feels too neat, what do Oscar-winning shorts do?"
+    ],
+    "should_not_trigger": [
+      "Write the treatment for my film",
+      "Stitch the final cut",
+      "Which Seedance model should I use?"
+    ]
+  }
+}

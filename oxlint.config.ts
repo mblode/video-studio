@@ -99,6 +99,12 @@ export default defineConfig({
       },
     },
     {
+      // Skill scripts run on their own, outside the CLI, so output.ts and
+      // cli.ts are not theirs to import.
+      files: ["**/skills/**/scripts/*.mjs"],
+      rules: { "eslint/no-restricted-properties": "off" },
+    },
+    {
       // Tests spy on the streams to assert the stdout/stderr contract itself.
       files: ["**/*.test.ts"],
       rules: {
