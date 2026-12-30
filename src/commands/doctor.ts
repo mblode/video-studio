@@ -143,7 +143,7 @@ function gatewayKeyCheck(ark: boolean): DoctorCheck {
   }
   return {
     detail:
-      "add `ARK_API_KEY=...` (BytePlus ModelArk, the default Seedance 2.5) or `AI_GATEWAY_API_KEY=...` (Vercel AI Gateway models) to .env",
+      "add `ARK_API_KEY=...` (BytePlus ModelArk, the default Seedance 2.6) or `AI_GATEWAY_API_KEY=...` (Vercel AI Gateway models) to .env",
     label: "no video API key",
     status: "fail",
   };
@@ -156,12 +156,12 @@ function keyChecks(): DoctorCheck[] {
     ark
       ? {
           detail: `base URL: ${baseUrl()}`,
-          label: "ARK_API_KEY set (default Seedance 2.5)",
+          label: "ARK_API_KEY set (default Seedance 2.6)",
           status: "ok",
         }
       : {
           detail:
-            "needed for the default Seedance 2.5, every other dreamina-* id and `vs status <task-id>`",
+            "needed for the default Seedance 2.6, every other dreamina-* id and `vs status <task-id>`",
           label: "ARK_API_KEY not set",
           status: "skip",
         },

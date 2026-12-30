@@ -1,9 +1,9 @@
 # Seedance prompt craft
 
-How to write the `prompt` string for a shot. **Write for Seedance 2.5**:
+How to write the `prompt` string for a shot. **Write for Seedance 2.6**:
 timestamp-level narrative, camera, and rhythm control; 30s one-take acts; and
 multimodal binding by ordinal (Seed product blog, 2026-07-31). You get it by
-default: the CLI's built-in model is `dreamina-seedance-2-5-260628` on BytePlus
+default: the CLI's built-in model is `dreamina-seedance-2-6-261215` on BytePlus
 ModelArk. Name `bytedance/seedance-2.5` to route through Vercel AI Gateway
 instead.
 
@@ -48,7 +48,7 @@ Let the **story unit** pick the duration; do not force a house style length.
 
 | Model | Envelope | Typical use |
 | --- | --- | --- |
-| Seedance 2.5 (CLI default) | 4-30s single pass, or `-1` auto | An act: setup, turn, resolution in one generation |
+| Seedance 2.6 (CLI default) and 2.5 | 4-30s single pass, or `-1` auto | An act: setup, turn, resolution in one generation |
 | Seedance 2.0 | 4-15s (or `-1` auto) | One emotional beat or a short multi-cut sequence |
 
 Do **not** prescribe packing every film into 8s, 10-15s, or "always max the

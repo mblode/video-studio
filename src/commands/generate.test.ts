@@ -176,7 +176,7 @@ async function scaffold(
   const shotsPath = join(dir, "shots.json");
   // Pinned to MODEL_ID rather than left to the default, so the film and
   // `fakeClient` always agree about which model is being exercised. The CLI
-  // default is 2.5; these tests are about 2.0's envelope.
+  // default is 2.6; these tests are about 2.0's envelope.
   await writeFile(
     shotsPath,
     JSON.stringify({ film: { model: MODEL_ID, title: "T" }, shots })
@@ -698,7 +698,7 @@ describe("runGenerate", () => {
   });
 
   it("refuses a 24s shot on Seedance 2.0 even though the schema allows 30", async () => {
-    // `scaffold` pins 2.0; the CLI default is 2.5, which accepts 24s.
+    // `scaffold` pins 2.0; the CLI default is 2.6, which accepts 24s.
     const shotsPath = await scaffold([{ duration: 24, id: "a", prompt: "p" }]);
     const failure = await runGenerate(shotsPath, opts({ dryRun: true }), {
       client: fakeClient(),
@@ -1069,7 +1069,7 @@ describe("paid model selection", () => {
     await writeFile(
       path,
       JSON.stringify({
-        film: { model, title: "T" },
+        film: { title: "T" },
         shots: [{ id: "a", prompt: "p" }],
       })
     );

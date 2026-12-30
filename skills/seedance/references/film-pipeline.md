@@ -156,9 +156,9 @@ without re-rolling the composition.
 
 ## Model and draft settings
 
-- **`film.model`** defaults to `dreamina-seedance-2-5-260628`, a 2.5 film on
+- **`film.model`** defaults to `dreamina-seedance-2-6-261215`, a 2.6 film on
   BytePlus ModelArk, when omitted. Name `bytedance/seedance-2.5` to route the
-  same model through Vercel AI Gateway, or `dreamina-seedance-2-0-260128` for
+  2.5 model through Vercel AI Gateway, or `dreamina-seedance-2-0-260128` for
   2.0's 15s envelope.
 - **Start with `vs animatic` from existing stills.** For motion, preview `--draft --dry-run`. Default Ark drafts use 2.0 Mini for simple short shots and 2.5 Flash for longer or reference-heavy work.
 - **Ask the user before every paid 2.6 or 2.6 Flash run.** Show the model, shots and upper estimate. Leave the terminal confirmation to the user. Never automate the answer or retry on a pricier model.

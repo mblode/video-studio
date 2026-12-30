@@ -26,9 +26,9 @@ Confirmed on BytePlus ModelArk:
 
 | Model            | Id                                | Notes                                          |
 | ---------------- | --------------------------------- | ---------------------------------------------- |
-| Seedance 2.5     | `dreamina-seedance-2-5-260628`    | **The default.** 4-30s, 480p/720p/1080p/4K |
+| Seedance 2.5     | `dreamina-seedance-2-5-260628`    | 4-30s, 480p/720p/1080p/4K |
 | Seedance 2.5 Flash | `dreamina-seedance-2-5-flash-261115` | 4-30s, 480p/720p only |
-| Seedance 2.6     | `dreamina-seedance-2-6-261215`    | The newest. 4-30s, 720p/1080p/4K, **no 480p** |
+| Seedance 2.6     | `dreamina-seedance-2-6-261215`    | **Default final.** 4-30s, 720p/1080p/4K, **no 480p** |
 | Seedance 2.6 Flash | `dreamina-seedance-2-6-flash-261215` | 4-30s, 480p/720p/1080p. The cheapest 30s Seedance |
 | Seedance 2.0     | `dreamina-seedance-2-0-260128`    | 4-15s, 480p/720p/1080p/4K |
 | Seedance 2.0 fast | `dreamina-seedance-2-0-fast-260128` | 4-15s, 480p/720p only |
@@ -37,7 +37,7 @@ Confirmed on BytePlus ModelArk:
 All need `ARK_API_KEY` and accept `-1` for an automatic duration. Prices are
 under [Cost](#cost).
 
-2.5 remains the default final. Both 2.6 variants require interactive confirmation for new tasks. The standard Ark 2.6 ID drafts on Mini or 2.5 Flash because 2.6 has no 480p.
+2.6 is the default final. Both 2.6 variants require interactive confirmation for new tasks. The standard Ark 2.6 ID drafts on Mini or 2.5 Flash because 2.6 has no 480p.
 
 4K, and 1080p on 2.5, 2.6 and 2.6 Flash, arrive as 10-bit H.265, which some
 players cannot open.
@@ -144,7 +144,7 @@ waves of three: about 20 to 30 minutes.
 
 Limits are model-specific. `src/models.ts` is the authority.
 
-**Seedance 2.5 (default) and 2.6.** Product/console ceiling: **30 images, 10
+**Seedance 2.5 and 2.6 (default).** Product/console ceiling: **30 images, 10
 video, 10 audio** per generation, 50 total. Both Flash models take **10, 5 and
 5**. `lintShotsFile` soft-warns above **~16
 references total**, still well below the ceiling but higher than 2.0's ~5,
@@ -296,7 +296,7 @@ beat, and every number below follows from that.
 
 | Field | Value |
 | --- | --- |
-| Id | `dreamina-seedance-2-5-260628` (Ark, the default). Gateway: `bytedance/seedance-2.5` |
+| Id | `dreamina-seedance-2-5-260628` (Ark, explicit pin). Gateway: `bytedance/seedance-2.5` |
 | Duration | 4-30s integer, or `-1` for auto (the API's own default) |
 | Resolutions | 480p, 720p, 1080p, 4K |
 | Aspect ratios | 16:9, 4:3, 1:1, 3:4, 9:16, 21:9, adaptive. 2.5 also reaches any ratio in [0.4, 2.5] via the input assets |
@@ -320,7 +320,7 @@ a photograph and binding the still is unaffected.
 **What `inferred` buys you.** `validateShotAgainstModel` downgrades every
 capability problem on an `inferred` model from error to warning, because
 refusing a shot on a hunch is worse than letting the API arbitrate. 2.5's
-envelope now matches the published docs, but the default model keeps `inferred`
+envelope now matches the published docs, but 2.5 keeps `inferred`
 so a stale entry here cannot block a run. 2.6 and both Flash models are
 `documented`, so the same mismatch is refused there.
 

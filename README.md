@@ -29,7 +29,7 @@ npm install
 npm link
 ```
 
-Copy `.env.example` to `.env`, add your `ARK_API_KEY` from the [BytePlus console](https://console.byteplus.com) (the default Seedance 2.5, and lighthouse) or `AI_GATEWAY_API_KEY` from [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) (films that name a Gateway model), then run `vs doctor`.
+Copy `.env.example` to `.env`, add your `ARK_API_KEY` from the [BytePlus console](https://console.byteplus.com) (the default Seedance 2.6, and lighthouse) or `AI_GATEWAY_API_KEY` from [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) (films that name a Gateway model), then run `vs doctor`.
 
 ## Quickstart
 
@@ -47,6 +47,8 @@ vs stitch    films/lighthouse/shots.json --xfade 0.4
 Start your own with `vs init films/my-film`.
 
 ## Preview costs
+
+Finals default to Seedance 2.6 on Ark at 720p. Existing `film.model` pins take precedence. For an unpinned film with 480p finals, choose 720p or higher or pin a model that supports 480p.
 
 Start with `vs animatic` for a story reel from existing stills. It spends nothing on video. Generate motion only for shots that need it.
 

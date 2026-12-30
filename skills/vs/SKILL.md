@@ -107,7 +107,7 @@ commands.
 
 ## Requirements
 
-`ARK_API_KEY` in `.env` for the default Seedance 2.5, every other `dreamina-*`
+`ARK_API_KEY` in `.env` for the default Seedance 2.6, every other `dreamina-*`
 id and `vs status <task-id>`; `AI_GATEWAY_API_KEY` (or `VERCEL_OIDC_TOKEN`) for
 Gateway ids such as `bytedance/seedance-2.5`; `GEMINI_API_KEY` for Nano Banana stills, `vs score` (Lyria), and `vs narrate`
 (Gemini 3.8 TTS; `--voice`/`GEMINI_TTS_VOICE`, default `Charon`).

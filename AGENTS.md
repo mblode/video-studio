@@ -151,9 +151,9 @@ it, delete it.
 - **`vs narrate assemble --xfade` must match `vs stitch --xfade`.** Both default
   to `0`; if you crossfade the cut, use the same value (and per-shot
   `transition` overrides) on assemble so narration lands on the right timeline.
-- **Seedance 2.5 is the default, and two things about it bite.** A film that
+- **Seedance 2.6 is the default, and two things about it bite.** A film that
   sets no `film.model` generates on the BytePlus ModelArk id
-  `dreamina-seedance-2-5-260628`, **not** the Gateway, because Ark is the only
+  `dreamina-seedance-2-6-261215`, **not** the Gateway, because Ark is the only
   route that returns `usage.completion_tokens` and so the only one whose cost
   estimate reconciles against the real bill. Name `bytedance/seedance-2.5` to
   opt into Vercel AI Gateway instead, or pin `dreamina-seedance-2-0-260128` for

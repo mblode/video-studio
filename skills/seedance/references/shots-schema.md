@@ -6,8 +6,8 @@ ignored field. A rule below either fails validation or degrades a paid
 generation, so always `--dry-run` first.
 
 Several rules are **model-dependent**, keyed off `film.model`. A file with no
-`film.model` is validated as Seedance 2.5 on BytePlus ModelArk
-(`dreamina-seedance-2-5-260628`), because that is the CLI's built-in default.
+`film.model` is validated as Seedance 2.6 on BytePlus ModelArk
+(`dreamina-seedance-2-6-261215`), because that is the CLI's built-in default.
 Pin `"model": "dreamina-seedance-2-0-260128"` for 2.0's rules, or
 `"model": "bytedance/seedance-2.5"` to run 2.5 through Vercel AI Gateway.
 

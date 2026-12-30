@@ -188,9 +188,9 @@ export const MODEL_IDS = {
    * `generateVideo({ model: 'bytedance/seedance-2.5', prompt })`.
    */
   seedance25: "bytedance/seedance-2.5",
-  /** BytePlus ModelArk id. The CLI default, see DEFAULT_VIDEO_MODEL below. */
   seedance25Ark: "dreamina-seedance-2-5-260628",
   seedance25Flash: "dreamina-seedance-2-5-flash-261115",
+  /** Default final on BytePlus ModelArk. */
   seedance26: "dreamina-seedance-2-6-261215",
   seedance26Flash: "dreamina-seedance-2-6-flash-261215",
 } as const;
@@ -216,7 +216,7 @@ export const MODEL_IDS = {
  * whose `payloadHash` is a literal record of the wire body for a paid
  * generation. `bytedance/seedance-2.5` remains available by naming it.
  */
-export const DEFAULT_VIDEO_MODEL: string = MODEL_IDS.seedance25Ark;
+export const DEFAULT_VIDEO_MODEL: string = MODEL_IDS.seedance26;
 
 /**
  * List prices per 1M tokens for the 2.5 and 2.6 series, from the ModelArk
@@ -648,7 +648,7 @@ export const MODEL_REGISTRY: Readonly<Record<string, RegistryEntry>> = {
     limits: { ...INDIVIDUAL_LIMITS, byResolution: { "4k": FOUR_K_LIMITS } },
     maxInputVideoSeconds: SEEDANCE_25_MAX_INPUT_VIDEO_SECONDS,
     notes:
-      "Default id is the BytePlus ModelArk `dreamina-seedance-2-5-260628`, which is the only route that returns a usage block and so the only one whose cost estimate reconciles. `bytedance/seedance-2.5` routes through the Vercel AI Gateway instead, priced from this registry with nothing to check it against. Generate at 720p and upscale for delivery: 1080p costs about 2.5x as much and is widely reported to weaken prompt adherence. Confidence stays `inferred`, which keeps a capability mismatch on the default model a warning rather than a refusal.",
+      "The BytePlus ModelArk ID is `dreamina-seedance-2-5-260628`. Ark is the route that returns a usage block and so the only one whose cost estimate reconciles. `bytedance/seedance-2.5` routes through the Vercel AI Gateway instead, priced from this registry with nothing to check it against. Generate at 720p and upscale for delivery: 1080p costs about 2.5x as much and is widely reported to weaken prompt adherence. Confidence stays `inferred`, which keeps a capability mismatch on the default model a warning rather than a refusal.",
     provider: "aisdk",
     referenceSlots: SEEDANCE_25_REFERENCE_SLOTS,
     resolutions: ["480p", "720p", "1080p", "4k"],

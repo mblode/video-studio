@@ -59,6 +59,7 @@ it("gates finals on the latest verdict for the rendered story, not the story at 
     duration: 4,
     id: "wait",
     prompt: "Watch the lamp.",
+    ratio: "adaptive",
     references: [{ role: "first_frame", type: "image", url: "./key.png" }],
   };
   const film: ShotsFile = {
