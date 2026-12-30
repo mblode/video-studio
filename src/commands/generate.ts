@@ -25,6 +25,8 @@ import {
 import {
   DEFAULT_VIDEO_MODEL,
   lookupModel,
+  MODEL_IDS,
+  normalizeModelId,
   modelRateLimits,
   validateShotAgainstModel,
 } from "../models.js";
@@ -36,7 +38,7 @@ import {
   renderPayload,
 } from "../payload.js";
 import type { PayloadOverrides } from "../payload.js";
-import { lintShotsFile } from "../shots.js";
+import { boundOrdinals, lintShotsFile } from "../shots.js";
 import type { VideoModelV4 } from "../spec/video-model.js";
 import { assertStoryLocked, isStoryLocked } from "../story-lock.js";
 import { DRAFT_RESOLUTION } from "../types.js";
@@ -205,8 +207,56 @@ function assertReattachIdentities(shots: Set<Shot>, manifest: Manifest): void {
   }
 }
 
+// Only substitute published Ark IDs. A Gateway film or a custom endpoint
+// must never change billing accounts. Use one model per selected batch.
+function economicalDraft(file: ShotsFile, shots: Shot[]): string {
+  const { draftModel, model = DEFAULT_VIDEO_MODEL } = file.film;
+  if (draftModel) {
+    return draftModel;
+  }
+  const {
+    seedance20,
+    seedance20Fast,
+    seedance20Mini,
+    seedance25Ark,
+    seedance25Flash,
+    seedance26,
+    seedance26Flash,
+  } = MODEL_IDS;
+  const modern = model === seedance25Ark || model === seedance26;
+  const legacy = model === seedance20 || model === seedance20Fast;
+  if (
+    !modern &&
+    !legacy &&
+    model !== seedance25Flash &&
+    model !== seedance26Flash
+  ) {
+    return model;
+  }
+  // Mini lacks ordinal bindings, inline audio and the longer duration range.
+  // Keep video references on models with a priced input-duration ceiling.
+  const simple = shots.every((shot) => {
+    const { duration } = effectiveShotParams(shot, file.film);
+    const refs = shot.references ?? [];
+    return (
+      duration >= 4 &&
+      duration <= 15 &&
+      refs.every((ref) => ref.type === "image") &&
+      (legacy ||
+        (refs.length <= 1 &&
+          boundOrdinals([file.film.promptPreamble, shot.prompt].join(" "))
+            .size === 0))
+    );
+  });
+  if (simple) {
+    return seedance20Mini;
+  }
+  return modern ? seedance25Flash : model;
+}
+
 function draftOverrides(
   file: ShotsFile,
+  shots: Shot[],
   draft: boolean
 ): PayloadOverrides | undefined {
   if (!draft) {
@@ -214,8 +264,8 @@ function draftOverrides(
   }
   return {
     generateAudio: false,
+    model: economicalDraft(file, shots),
     resolution: DRAFT_RESOLUTION,
-    ...(file.film.draftModel ? { model: file.film.draftModel } : {}),
   };
 }
 
@@ -428,12 +478,24 @@ function assertCostCeiling(estimate: CostEstimate, maxCost?: number): void {
  * reader guaranteed to see it — an agent, in CI, with nobody watching — at
  * unbounded spend.
  */
-function assertCostPromptAnswerable(estimate: CostEstimate): void {
+function assertCostPromptAnswerable(
+  estimate: CostEstimate,
+  premiumModel?: string
+): void {
   try {
     assertInteractive("--yes");
   } catch (error) {
     if (!(isVsError(error) && error.code === "not_interactive")) {
       throw error;
+    }
+    if (premiumModel) {
+      throw new VsError(
+        "not_interactive",
+        `Seedance 2.6 requires explicit confirmation for ${premiumModel} even with --yes`,
+        {
+          hint: "Preview with --dry-run, then confirm in a terminal. Use vs animatic for a story reel without paid video.",
+        }
+      );
     }
     throw new VsError("not_interactive", error.message, {
       cause: error,
@@ -446,8 +508,14 @@ async function confirmCost(
   shots: Shot[],
   file: ShotsFile,
   pass: Pass,
-  estimate: CostEstimate
+  estimate: CostEstimate,
+  modelId: string,
+  yes: boolean
 ): Promise<boolean> {
+  const premium = /^seedance-2-6(?:-|$)/u.test(normalizeModelId(modelId));
+  if (yes && !premium) {
+    return true;
+  }
   // `estimate.seconds` is already the billable length of exactly these shots,
   // auto-duration resolved; recounting it here is a third copy of the ladder.
   const { seconds } = estimate;
@@ -456,9 +524,10 @@ async function confirmCost(
     pass === "draft"
       ? ` (final ≈ ${describeEstimate(estimateRun(shots, file))})`
       : "";
-  assertCostPromptAnswerable(estimate);
+  assertCostPromptAnswerable(estimate, premium ? modelId : undefined);
   const answer = await confirm({
-    message: `Submit ${shots.length} ${pass} shot(s) / ${seconds}s ≈ ${describeEstimate(estimate)}${counterfactual}?`,
+    initialValue: false,
+    message: `Submit ${shots.length} ${pass} shot(s) on ${modelId} / ${seconds}s ≈ ${describeEstimate(estimate)}${counterfactual}?`,
   });
   return !isCancel(answer) && answer === true;
 }
@@ -684,12 +753,15 @@ export async function runGenerate(
   const { file, outputDir, shotsDir } = await resolveFilm(shotsFilePath, {
     pass,
   });
-  const overrides = draftOverrides(file, options.draft);
   const shots = selectShots(file, options.shot);
+  const overrides = draftOverrides(file, shots, options.draft);
   // One model per run: shots cannot set `model`, so the only variation is the
   // draft override, and that applies to the whole run.
   const modelId = overrides?.model ?? file.film.model ?? DEFAULT_VIDEO_MODEL;
 
+  if (options.draft) {
+    note(`Draft model: ${modelId} (480p, audio off)`);
+  }
   for (const warning of lintShotsFile(file, { shotsDir })) {
     warn(warning);
   }
@@ -760,8 +832,14 @@ export async function runGenerate(
       assertCostCeiling(estimate, options.maxCost);
       await warnNoApprovedReel(file, shotsDir, pass, estimate);
       if (
-        !options.yes &&
-        !(await confirmCost(toSubmit, file, pass, estimate))
+        !(await confirmCost(
+          toSubmit,
+          file,
+          pass,
+          estimate,
+          modelId,
+          options.yes
+        ))
       ) {
         // Declining is a decision, not a success: the requested work did not
         // happen, so the exit code has to say so.

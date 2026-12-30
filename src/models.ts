@@ -681,7 +681,7 @@ export const MODEL_REGISTRY: Readonly<Record<string, RegistryEntry>> = {
     limits: { ...INDIVIDUAL_LIMITS, byResolution: { "4k": FOUR_K_LIMITS } },
     maxInputVideoSeconds: SEEDANCE_25_MAX_INPUT_VIDEO_SECONDS,
     notes:
-      "No 480p, so `--draft` is refused unless `film.draftModel` names a model that has it; `dreamina-seedance-2-6-flash-261215` does, at the same 4-30s.",
+      "No 480p. The canonical Ark ID drafts on Mini or 2.5 Flash. Other IDs need an explicit 480p draft model.",
     provider: "aisdk",
     referenceSlots: SEEDANCE_25_REFERENCE_SLOTS,
     resolutions: ["720p", "1080p", "4k"],

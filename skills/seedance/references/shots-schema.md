@@ -186,10 +186,7 @@ used under `--draft`), `outputDir`, `promptPreamble` (prepended to every shot
 prompt, blank-line joined), `defaults` (`ratio`, `duration`, `resolution`,
 `cameraFixed`, `generateAudio`, `watermark`).
 
-**`film.draftModel` on a 2.5 film: leave it unset.** `vs generate --draft`
-validates every shot against the draft model, and `dreamina-seedance-2-0-fast-260128`
-is documented at 4-15s, so a 30s film with that draft model is **refused**, not
-warned. Unset, `--draft` runs the film's own model at 480p with audio off.
+Leave `film.draftModel` unset for automatic budget drafts. Preview the actual model with `--draft --dry-run`. Explicit pins must support the whole selection at 480p.
 
 **`cards`.** Each has `after` (`"start"`, `"end"`, or a shot id) and at least
 one of `text`, `image` (a local svg, png, jpg or webp, drawn centred, for a

@@ -162,13 +162,9 @@ it, delete it.
   `ratio: "adaptive"`** on 2.5 and 2.6. Ark accepts any other ratio at submit,
   then fails the task with `InvalidParameter.TaskTypeConstraint`; the output
   takes the keyframe's shape, so author the still at the film's ratio.
-  (2) **Never set
-  `film.draftModel` on a 2.5 film.** `--draft` validates against `draftModel`,
-  not `model`, and 2.0-fast is documented at 4-15s, so a 30s film hard-fails
-  with `invalid_input` instead of drafting — and since 2.5 is now the default,
-  this trap reaches films that never named a model at all. Unset, `--draft` runs
-  the film's own model at 480p (45% of final). `lintDraftModelEnvelope` catches it at
-  `--dry-run`. See `references/models.md` in the vs skill.
+  (2) Preview draft selection with `--draft --dry-run`. Keep selection, validation, quotes and submission on the same model.
+- **Start with `vs animatic` from existing stills.** For motion, preview `--draft --dry-run`. Default Ark drafts use 2.0 Mini for simple short shots and 2.5 Flash for longer or reference-heavy work.
+- **Ask the user before every paid 2.6 or 2.6 Flash run.** Show the model, shots and upper estimate. Leave the terminal confirmation to the user. Never automate the answer or retry on a pricier model.
 - **The provider spec is `VideoModelV4`, numbered to match the AI SDK.**
   `@ai-sdk/provider` ships `VideoModelV4` beside the `ImageModelV4` that
   `src/images.ts` already uses, and the vocabulary matches (`duration`,

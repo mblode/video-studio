@@ -37,9 +37,7 @@ Confirmed on BytePlus ModelArk:
 All need `ARK_API_KEY` and accept `-1` for an automatic duration. Prices are
 under [Cost](#cost).
 
-2.5 is still the default although 2.6 is newer: it has 480p, which `--draft`
-needs, and costs about 9% less at 720p. Because 2.6 has no 480p, `--draft` on a
-2.6 film is refused unless `film.draftModel` names a model that does.
+2.5 remains the default final. Both 2.6 variants require interactive confirmation for new tasks. The standard Ark 2.6 ID drafts on Mini or 2.5 Flash because 2.6 has no 480p.
 
 4K, and 1080p on 2.5, 2.6 and 2.6 Flash, arrive as 10-bit H.265, which some
 players cannot open.
@@ -90,11 +88,7 @@ The Seedance 2.0 models also ship on Volcengine with a `doubao-` prefix. Pre-2.0
 (`seedance-1-0-pro-250528`, `seedance-1-5-pro-251215`) are in the registry with
 `confidence: "inferred"`, so their capability checks report warnings only.
 
-On a 2.0 film the `fast` variant is the one to set as `film.draftModel`: it
-stacks a model discount on top of the 480p resolution drop. It has to be
-activated in the BytePlus console before the id resolves. **On a 2.5 film,
-leave `film.draftModel` unset.** 2.0-fast tops out at 15s, so pointing a 30s
-film at it does not buy a cheap proxy, it buys a refused run. See `workflow.md`.
+The CLI picks Mini for short image-only or text-only Ark 2.0 drafts. Check the selected model with `--draft --dry-run` before buying motion.
 
 ## Never hardcode a vendor prefix
 
@@ -334,8 +328,7 @@ Other 2.5 notes:
 
 - Schema duration envelope is 4-30. `validateShotAgainstModel` still caps 2.0
   films at 15s, and 2.0 is `documented`, so there the cap is a hard error.
-- Do not set `film.draftModel` on a 2.5 film. Draft on its own model at 480p;
-  `workflow.md` has the ladder and the trap.
+- Pin `film.draftModel` only when you need to override automatic draft selection.
 - Clay, green-screen, and region edit are prompt conventions only. No new wire
   roles until ModelArk documents them.
 - **Multi-round extend** for films longer than 30s is product-only, and out of

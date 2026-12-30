@@ -46,6 +46,14 @@ vs stitch    films/lighthouse/shots.json --xfade 0.4
 
 Start your own with `vs init films/my-film`.
 
+## Preview costs
+
+Start with `vs animatic` for a story reel from existing stills. It spends nothing on video. Generate motion only for shots that need it.
+
+For a motion test, run `vs generate <shots-file> --draft --dry-run` first. With the default Ark model, simple 4–15 second shots use Seedance 2.0 Mini. Longer shots, ordinal bindings and reference packs use 2.5 Flash. The whole selection uses one model, so use `--shot` to isolate short shots. Drafts are silent at 480p. Set `film.draftModel` to pin a compatible model. Check access before spending. Gateway and custom IDs stay on their configured route.
+
+Every new Seedance 2.6 or 2.6 Flash submission requires a fresh interactive confirmation, even with `--yes`, `--force` or `--max-cost`. Dry runs and collecting an existing task need no approval.
+
 ## Characters
 
 Describe each character once in `characters.json`, list them in a shot's

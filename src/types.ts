@@ -244,9 +244,8 @@ interface FilmConfig {
   promptPreamble?: string;
   model?: string;
   /**
-   * Model id used by `vs generate --draft`. Set to the fast variant
-   * (e.g. "dreamina-seedance-2-0-fast-260128", ~27% cheaper) once it is
-   * activated in the BytePlus console. Unset = drafts use `model`.
+   * Override automatic draft selection. Only supported Ark IDs switch to
+   * cheaper variants. All paid Seedance 2.6 submissions require confirmation.
    */
   draftModel?: string;
   outputDir?: string;

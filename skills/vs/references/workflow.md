@@ -17,16 +17,11 @@ On a film with `film.requireStoryLock`, preflight with `vs generate <shots-file>
 | 0    | `generate --dry-run`           | $0         | Schema and lint   |
 | 1    | `stills`                       | cents      | The look          |
 | 2    | `animatic`                     | $0 of video | Pacing and order |
-| 3    | `generate --draft` (480p)      | ~45% of a final | Motion       |
+| 3    | `generate --draft` (480p)      | Check the quote | Motion       |
 | 4    | `generate` (720p)              | the real spend | Quality        |
 | 5    | `review`, `stitch`, `upscale`  | free       | The cut           |
 
-The ratio at rung 3 is unchanged on Seedance 2.5 (480p is 45% of 720p's tokens
-at any duration), but the base is 3.75x larger per clip: a 30s 720p act on 2.5
-costs $6.93, where an 8s 720p clip on 2.0 costs $1.21. **Rung 2 therefore
-carries more weight than it used to.** The animatic is the last rung that costs
-nothing, and every paid rung above it is now over five times dearer per clip. Cut
-the film in the animatic until the order and the act boundaries are settled.
+Model and resolution both affect the quote. Cut the film in the animatic until the order and act boundaries are settled.
 
 ```bash
 node dist/cli.js doctor                                        # keys, ffmpeg, Node, card tools
@@ -71,21 +66,11 @@ full quality.
 
 ### Drafting a Seedance 2.5 film
 
-**Leave `film.draftModel` unset.** 2.0-fast is not a
-cheap proxy for a 30s act, it is a refused run: `vs generate --draft` validates
-every shot against `film.draftModel` rather than `film.model`, 2.0-fast is
-documented at 4-15s, and a documented mismatch is a hard error. A 30s film with
-`draftModel: "dreamina-seedance-2-0-fast-260128"` fails with `invalid_input`
-after you have already committed to the run.
+Start with `vs animatic` for a story reel from existing stills. It spends nothing on video. Generate motion only for shots that need it.
 
-With `draftModel` unset, `--draft` runs the film's own model at 480p, which is
-45% of the final cost. That is the same ratio as the 2.0 ladder, on a base
-3.75x larger per clip. `lintShotsFile` catches the envelope mismatch at
-`--dry-run`, so rung 0 is where you find out, not rung 3:
+For a motion test, run `vs generate <shots-file> --draft --dry-run` first. With the default Ark model, simple 4–15 second shots use Seedance 2.0 Mini. Longer shots, ordinal bindings and reference packs use 2.5 Flash. The whole selection uses one model, so use `--shot` to isolate short shots. Drafts are silent at 480p. Set `film.draftModel` to pin a compatible model. Check access before spending. Gateway and custom IDs stay on their configured route.
 
-```bash
-node dist/cli.js generate films/<slug>/shots.json --dry-run
-```
+Every new Seedance 2.6 or 2.6 Flash submission requires a fresh interactive confirmation, even with `--yes`, `--force` or `--max-cost`. Dry runs and collecting an existing task need no approval.
 
 **Promote one act before drafting the rest.** The seed is portable across
 passes but the composition is not guaranteed to survive a resolution change.
@@ -99,7 +84,7 @@ one check is worth its own cost several times over.
 `generate` prints an estimate (shot count, tokens, USD) and asks before
 submitting anything paid.
 
-- `--yes` skips the prompt. **Required non-interactively**: without a TTY the
+- `--yes` skips ordinary prompts. Neither 2.6 variant can run unattended. **Required non-interactively**: without a TTY the
   command fails fast rather than hanging on a prompt nobody can answer.
 - `--max-cost <usd>` is a hard ceiling, enforced under `--yes` and `--dry-run`
   too. A run whose estimate exceeds it is refused, not confirmed. This is the

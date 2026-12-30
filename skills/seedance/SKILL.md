@@ -129,10 +129,8 @@ total does not show.
   as much for the same act and is widely reported to weaken prompt adherence, so
   1080p is a delivery upscale (`vs upscale`, free, and only on the shots that
   survive the edit) rather than a generation target.
-- **A 2.5 film sets no `film.draftModel`.** `vs generate --draft` validates
-  against the draft model, and 2.0-fast is documented at 4-15s, so a 30s film
-  with a 2.0-fast draft model is refused outright. Leave it unset and `--draft`
-  runs the film's own model at 480p.
+- **Start with `vs animatic` from existing stills.** For motion, preview `--draft --dry-run`. Default Ark drafts use 2.0 Mini for simple short shots and 2.5 Flash for longer or reference-heavy work.
+- **Ask the user before every paid 2.6 or 2.6 Flash run.** Show the model, shots and upper estimate. Leave the terminal confirmation to the user. Never automate the answer or retry on a pricier model.
 
 ## Related skills
 
