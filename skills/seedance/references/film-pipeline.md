@@ -95,8 +95,8 @@ provider's result URL expires in roughly a day.
 ## Reference stills to stills.json
 
 Every keyframe in the shot list becomes one `stills.json` entry sharing the
-shot's id, so `s03-lamp-ignites.png` is unambiguously the keyframe for
-`s03-lamp-ignites`. Beyond keyframes, generate a still for each character (one
+shot's id, so `s03-worn-link.png` is unambiguously the keyframe for
+`s03-worn-link`. Beyond keyframes, generate a still for each character (one
 per age block, if the character ages), each hero prop, and each environment
 plate that more than one shot needs.
 

@@ -1,86 +1,56 @@
 ---
 title: Lighthouse example
-description: The complete public demo film — 12 shots, cost ladder, and why it holds together.
+description: The complete public demo film, how to make it, and how to judge it.
 ---
 
-**The Last Watch** is the complete public example: 12 shots, about 1 minute 42 seconds with title cards, in stark black-and-white and an exact 1.10:1 almost-square frame. Authored for Seedance **2.0** with short multi-beat prompts.
+**The Last Watch** is the public example: twelve shots, about 1:35, wordless, black-and-white, square. It is made for Seedance **2.0**.
 
-On his final night at a remote lighthouse, a veteran keeper ignores the worn drive link found by the relief sent to replace him. When it breaks under load, he must surrender the service key that lets her emergency motor restore the beam before a boat loses the safe channel.
+On his last night at a lighthouse, a keeper ignores his replacement's warning and breaks the drive that turns the light. With a boat nearing the reef, he has to give her the one thing he has kept from her: the key.
 
-The story is fictional and deliberately anonymous — no real people, families, companies, places, or dates.
+## Start from the last frame
 
-## Preproduction documents
+On the lamp-room ledge, his iron key and her grey meter sit side by side. Behind them the beam crosses the sea and touches a ship nobody knows. Every shot exists to make those two objects mean something.
 
-Documents progress from story decisions to build instructions:
+- **One choice carries the film.** His refusal causes the failure, and only giving up the key can fix it. That shot is the longest.
+- **Every solution is shown before it is needed.** The worn link, the spare, the motor and the key all appear before the crisis.
+- **The viewer always knows if the light is turning.** One bar of lamplight on a wall is still, and then it moves.
+- **Nothing explains the ending.** No narration, no closing card.
+- **Every shot stands alone.** Each has its own opening frame, so a retake never affects its neighbours.
 
-1. Treatment — premise, characters, synopsis, final image
-2. Style bible — visual, character, prop, and sound continuity
-3. Beat sheet — escalation, setups/payoffs, anchor map
-4. Screenplay — the silent story in scene order
-5. Shot list — camera, action, audio, continuity per generation
-6. `stills.json` — literal first-frame keyframes
-7. `shots.json` — validated Seedance requests
+Each file owns one kind of fact, listed in the [film's README](https://github.com/mblode/video-studio/tree/main/films/lighthouse). Change a fact there first, then work down.
 
-If an idea changes upstream, update everything below it before paying for a generation. All of this lives in [`films/lighthouse/`](https://github.com/mblode/video-studio/tree/main/films/lighthouse).
-
-## Run it
+## Make it
 
 ```bash
+# 1. Free: check every request and see the price.
+vs cast sync films/lighthouse/shots.json --check
 vs generate films/lighthouse/shots.json --dry-run
+
+# 2. Free: watch the story as timed text, before any image exists.
+vs animatic films/lighthouse/shots.json
+
+# 3. Cents: make the twelve opening frames, then watch again with pictures.
 vs stills films/lighthouse/stills.json
 vs animatic films/lighthouse/shots.json
 
-# Draft motion at 480p
-vs generate films/lighthouse/shots.json --draft --max-cost 8
-vs review films/lighthouse/shots.json --draft
-vs stitch films/lighthouse/shots.json --draft --xfade 0.4
+# 4. Free: record what someone who does not know the story understood.
+vs screen films/lighthouse/shots.json --animatic 2 --viewer Alex \
+  --verdict locked --note "He gave up the key to save the boat."
 
-# Finals
-vs generate films/lighthouse/shots.json --max-cost 18
+# 5. About $1.81: buy the climax first. If it fails, stop and fix it.
+vs generate films/lighthouse/shots.json --shot s09-trust-turns-light --max-cost 2
+vs review films/lighthouse/shots.json
+
+# 6. About $12.71: buy the other eleven (s09 is skipped), and watch every one.
+vs generate films/lighthouse/shots.json --max-cost 14
+vs review films/lighthouse/shots.json
+
+# 7. Free: cut it.
 vs stitch films/lighthouse/shots.json --xfade 0.4
 ```
 
-Those prices are estimates for 12 eight-second clips. `adaptive` framing is conservatively priced as 16:9; the real total should be lower. The CLI recalculates before charging.
+All twelve clips are estimated at $14.52. Buy the climax first: if the choice does not land, no other shot can save it.
 
-## Nothing gets overwritten
+## Judge it
 
-```text
-output/
-  clips/
-    s01-last-arrival/
-      v001.mp4
-      v002.mp4
-  renders/
-    final/
-      v001.mp4
-  animatics/
-    v001.mp4
-```
-
-`--force` means “make a new revision,” not “replace the file.” A failed retake leaves the previous good take selected.
-
-```bash
-vs status films/lighthouse/shots.json
-vs use films/lighthouse/shots.json s05-pride-breaks-drive v001
-```
-
-## Why this example holds together
-
-- **One final image drives the film** — the old iron key and the relief’s modern meter share a ledge while the beam reaches an unknown boat
-- **One protagonist makes one costly choice** — the keeper’s flaw causes the failure; the climax forces the surrender
-- **Every solution is paid for** — worn link, spare, and motor case appear before they matter
-- **The frame carries pressure** — exact 2200×2000 keyframes, orthochromatic monochrome, crushed shadows
-- **Every generation is independently anchored** — dedicated `first_frame` + seed; no chains, so retakes never invalidate neighbours
-- **Text and score stay in post** — title cards, music, and narration are mixed at stitch time
-
-## Add sound
-
-```bash
-vs score "Sparse coastal underscore, low strings" --shots films/lighthouse/shots.json
-vs stitch films/lighthouse/shots.json \
-  --xfade 0.4 \
-  --music films/lighthouse/score-v001.mp3 \
-  --narration narration.mp3
-```
-
-Media, manifests, reviews, and generated outputs remain local and are ignored by git (except the committed demo sources).
+Ask someone who does not know the story what happened. They should be able to say that he was warned and ignored it, that he chose to give her the key, and that the light will go on without him. If they cannot, fix the earliest shot where they got lost.

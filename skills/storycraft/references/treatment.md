@@ -38,7 +38,7 @@ Worked example:
 
 - Throughline: stewardship survives when knowledge is passed on and allowed to
   change.
-- Final image: the relief stands behind the turning lens while the old brass
+- Final image: the relief stands small behind the glass while his iron
   key and her modern meter share the foreground and the beam reaches an unknown
   vessel.
 - Logline derived from that image: a keeper who mistakes ownership for duty
@@ -73,14 +73,14 @@ Open with a single intro line stating RUNTIME and GENERATION COUNT, then write
 the acts or beats in order. The intro line is your honest scope statement.
 
 ```
-A short film in twelve generations (~1:42). No dialogue. Wind, sea, radio,
+A short film in twelve generations (~1:35). No dialogue. Wind, sea, radio,
 and machinery carry it; any score is mixed in post.
 ```
 
 The same film sized for Seedance 2.5, where each generation is an act:
 
 ```
-A short film in four 30s acts (2:00 of clips, ~2:06 with cards). No dialogue.
+A short film in four 30s acts (2:00 of clips, ~2:03 with its card). No dialogue.
 Wind, sea, radio, and machinery carry it; any score is mixed in post.
 ```
 

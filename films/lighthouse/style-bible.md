@@ -1,146 +1,85 @@
 # The Last Watch — style bible
 
-## Style block
+How the film looks and sounds, and where every object is. The story is in
+[treatment.md](treatment.md).
 
-Photorealistic expressionist maritime cinema in stark black-and-white, framed
-at an exact almost-square 1.10:1. Orthochromatic tonal response renders skin
-pale, sky chalky, wool and wet rock nearly black. Hard practical light, deep
-crushed shadows, silver halation, coarse 35mm grain, gate weave, salt haze, real
-spray, and condensation make every surface tactile. Claustrophobic, severe, and
-human rather than supernatural. Realtime speed and brisk natural motion. Keep
-every frame subtitle-free and free of logos, watermarks, and on-screen
-lettering.
+## Look
 
-The requested reference point is translated into these production traits only;
-the film does not reproduce another work's shots, characters, plot, or set
-pieces.
+- Stark black-and-white, orthochromatic: pale skin, chalky sky, wool and wet
+  rock nearly black
+- Hard practical light, crushed shadows, silver halation, coarse 35mm grain,
+  slight gate weave
+- Salt haze, real spray, condensation. Maintained but worked hard; never a museum
+- Square frame, 1:1 from keyframe to delivery. Nothing is cropped later
+- 24fps, realtime motion, no slow motion, no colour tint
 
-## Format
+## Tonal arc
 
-- Exact 1.10:1 composition (11:10), authored in 2200×2000 keyframes and
-  centre-conformed in the assembled delivery when Seedance quantizes adaptive
-  input to square
-- 480p draft and 720p final generation, 24 fps look
-- Real-time motion; no slow motion
-- Wide-angle proximity for cramped rooms, long-lens compression for sea danger,
-  macro inserts for worn metal and hands
-- Monochrome throughout; no colour tinting
+1. s01–s03, dusk: pearl-grey sky, white tower
+2. s04–s10, storm: black sea, white pools of light indoors
+3. s11, dawn: silver, clear air
+4. s12, next dusk: one clean white beam through haze
 
-## World
+## Camera
 
-An unnamed lighthouse on a treeless rock headland. The tower is whitewashed
-stone with an iron spiral stair, an iron-and-steel clockwork drive, a guarded
-weight chain, a service clutch, and a great Fresnel lens. Nothing locates the
-story in a particular country. The equipment feels maintained but worked hard.
+- **Apart (s02, s03):** machinery or a door divides the frame between them
+- **Pride (s05):** he fills the foreground; she is behind bars of iron
+- **Crisis (s06–s08):** low, tight, fast, hard cuts
+- **Choice (s09):** the camera locks. Hands act; the frame does not
+- **Together (s09 on):** both of them in one undivided frame
+- **Sea (s04, s06, s10):** boat, reef and open water always readable together
 
-The mechanism has one legible causal path: the falling weight drives the lens
-through a chain and gear train; the emergency motor can turn the same service
-shaft only after the broken weight train is released with the keeper's key.
+## The light is the clock
 
-The film moves through one tonal weather system:
+The viewer must always know whether the beam is turning. In the machinery room
+one bar of lamplight, falling down the open stairwell onto the wall, says it: still means stopped, moving means safe.
 
-1. Pearl-grey dusk, white tower against a charcoal sea
-2. Hard white practical pools inside rooms that fall quickly to black
-3. Near-black storm exteriors cut by white lightning and the pale beam
-4. Silver dawn after rain
-5. Ink dusk with the rotating beam carving a clean white plane through haze
+| Shots | Lamp | Lens |
+| --- | --- | --- |
+| s01–s04 | unlit | still |
+| s05 | lit | turns, then stops aimed inland |
+| s06–s08 | lit | stopped; no light reaches the sea |
+| s09 | lit | starts again on the motor |
+| s10–s11 | lit | turning |
+| s12 | unlit, then lit | turning on the repaired drive |
 
-## Character continuity
+## Objects
 
-### The keeper
+One row per object, and where it is when each shot ends. This is the only place
+continuity is written down; check it before changing any prompt.
 
-- Man in his late sixties
-- Lean weathered face, grey stubble, deep-set eyes
-- Near-black wool coat over a charcoal work shirt
-- Thick dark wool scarf
-- Heavy black boots
-- Deliberate economical movement
-- Right hand operates the dark iron service key; left palm is injured in s07
+| Object | State |
+| --- | --- |
+| **Iron key** | Keeper's belt s02–s06 (used in s03 and s05). Dropped, then returned to him by the relief s07. Keeper's belt s08. Relief's hand s09. She returns it and he gives it back s11. Lamp-room ledge s12 |
+| **Grey meter** | Finds the worn link s03. Clamped to the repaired drive, then lamp-room ledge s12 |
+| **New link** | Dropped back in the relief's tool roll s03. Held out again s05. In the chain s12 |
+| **Motor case** | Relief carries it s01. By the entrance wall s02–s07. Carried up and the motor bolted on s08. Driving the lens s09–s11 |
+| **Drive chain** | One worn link s03–s04. Parted s05–s11. New link s12 |
+| **Keeper's left palm** | Cut s07. Bandaged s08–s11 |
+| **Right hands** | Hers refused s02. Hers asks for the key s08. His offered and taken s11 |
+| **Two mugs** | Opposite ends of the table s02. Touching s11 |
+| **Suitcase** | Shut s01. Carried out s11 |
+| **Boat** | Engine and steering always work. Only sight of the channel is lost s06, and returned s10 |
 
-### The relief
+## Cast
 
-- Woman in her early thirties
-- Cropped dark curls, alert dark eyes
-- Pale slick oilskin over a black sweater, reading clearly against the keeper's
-  matte wool
-- Brown canvas tool roll, compact grey vibration meter, and dark service-motor
-  case
-- Direct eye contact, fast precise hands
-- Carries the dark iron service key from s09 onward
+Wording lives in [characters.json](characters.json) and reaches each prompt
+through `vs cast sync`. Nobody changes clothes. Faces are kept out of most
+keyframes because the video provider can refuse realistic faces in a first
+frame; hands and posture carry the performance instead.
 
-The characters never change clothes. Wetness increases through the storm and
-clears at dawn.
+## Sound
 
-## Hero objects
+Clips carry natural sound only: wind, rain, surf, gulls, footsteps, iron, gears,
+motor, diesel. Score is mixed at `vs stitch`.
 
-**Dark iron service key.** Worn by the keeper through s08. It winds the
-counterweight, opens the clutch cover, and releases the broken weight train.
-The keeper gives it to the relief in s09; she uses it alone in s12. It is
-knowledge made transferable.
+**The horn sounds three times and never otherwise.** s06 is the call, s09 is
+what opens his hand, s10 is the answer.
 
-**Grey vibration meter.** Finds the worn drive in s03, confirms the emergency
-motor's clean rhythm in s09, and checks the repaired drive in s12. It is new
-practice supporting old duty.
+## Never
 
-**Emergency motor and case.** Visible on the relief's shoulder in s01, set
-beside the entrance table in s02, retrieved in s08, and coupled in s09. It
-never appears from nowhere.
-
-**Fresh chain link.** The relief compares it with the worn link in s03. The
-keeper puts it back unused. A clean replacement link is visible in s12.
-
-**Two enamel mugs.** First appear separated in s02; sit together in s11. A
-quiet relationship meter.
-
-**The beam.** Dark in s01, starts and fails in s05, absent at sea in s06,
-restored in s09, reveals safe water in s10, and is inherited in s12.
-
-## Camera grammar
-
-- Almost-square frames use vertical tower, stair, chain, and standing bodies as
-  pressure; horizon shots reserve the narrow width for boat, reef, and safe
-  water in a single readable triangle
-- Exterior geography: deliberate wides with the boat's course, reef, and safe
-  water readable in one frame
-- Human disagreement: stable medium two-shots with machinery dividing the frame
-- Keeper's pride: he occupies the foreground and blocks access to the drive
-- Crisis: tighter lenses, lower angles, faster lateral moves, hard cuts
-- Cooperation: hands, key, clutch, and motor share the frame for the first time
-- Resolution: return to the composed wides from the opening
-
-The camera never floats without purpose. Faces may distort slightly at the edge
-of a close wide-angle frame, but never become grotesque. Lightning is atmosphere
-and a cut accent; it does not cause the mechanical failure.
-
-## Aesthetic north stars
-
-- Early orthochromatic maritime photography for the pale skin, black sky, and
-  mineral texture
-- German expressionist interiors for hard practical pools and machinery that
-  divides people
-- Late nineteenth-century marine paintings for legible sea geography and human
-  scale
-
-## Sound grammar
-
-Generated clips contain only:
-
-- wind pressure, rain, surf, gulls
-- boots, doors, cloth, breath
-- radio static and an alarm bell without intelligible speech
-- clockwork ticks, chain strain, gears, hand-crank, motor, glass resonance
-- boat engine, hull impacts, signal lamp clicks, and horn
-
-No per-shot music, dialogue, voiceover, or subtitles. A restrained score can be
-mixed across the finished cut with `vs stitch --music`.
-
-## Exclusions
-
-- No readable labels, logbook text, call signs, maps, dates, flags, or uniforms
-- No modern branding
-- No sepia nostalgia or fantasy glow
-- No immaculate museum surfaces
-- No extra workers, crowds, or rescue crews
-- No character likeness drift, wardrobe changes, or age changes
-- No failed steering or dead boat engine: the danger is lost navigation
-- No black opening frame, subtitles, watermarks, or in-model titles
+- Readable text, logos, flags, uniforms, dates or place names
+- Extra people, rescue crews or crowds
+- Failed steering or a dead boat engine
+- Lightning as the cause of anything
+- A card or caption that explains the ending

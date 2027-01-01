@@ -40,7 +40,8 @@ vs cast sync films/lighthouse/shots.json
 vs generate  films/lighthouse/shots.json --dry-run
 vs stills    films/lighthouse/stills.json
 vs animatic  films/lighthouse/shots.json
-vs generate  films/lighthouse/shots.json --max-cost 18
+vs generate  films/lighthouse/shots.json --shot s09-trust-turns-light --max-cost 2
+vs generate  films/lighthouse/shots.json --max-cost 14
 vs stitch    films/lighthouse/shots.json --xfade 0.4
 ```
 
