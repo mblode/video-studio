@@ -26,9 +26,9 @@ Confirmed on BytePlus ModelArk:
 
 | Model            | Id                                | Notes                                          |
 | ---------------- | --------------------------------- | ---------------------------------------------- |
-| Seedance 2.5     | `dreamina-seedance-2-5-260628`    | **The default.** 4-30s, 480p/720p/1080p/4K |
+| Seedance 2.5     | `dreamina-seedance-2-5-260628`    | 4-30s, 480p/720p/1080p/4K |
 | Seedance 2.5 Flash | `dreamina-seedance-2-5-flash-261115` | 4-30s, 480p/720p only |
-| Seedance 2.6     | `dreamina-seedance-2-6-261215`    | The newest. 4-30s, 720p/1080p/4K, **no 480p** |
+| Seedance 2.6     | `dreamina-seedance-2-6-261215`    | **Default final.** 4-30s, 720p/1080p/4K, **no 480p** |
 | Seedance 2.6 Flash | `dreamina-seedance-2-6-flash-261215` | 4-30s, 480p/720p/1080p. The cheapest 30s Seedance |
 | Seedance 2.0     | `dreamina-seedance-2-0-260128`    | 4-15s, 480p/720p/1080p/4K |
 | Seedance 2.0 fast | `dreamina-seedance-2-0-fast-260128` | 4-15s, 480p/720p only |
@@ -37,9 +37,7 @@ Confirmed on BytePlus ModelArk:
 All need `ARK_API_KEY` and accept `-1` for an automatic duration. Prices are
 under [Cost](#cost).
 
-2.5 is still the default although 2.6 is newer: it has 480p, which `--draft`
-needs, and costs about 9% less at 720p. Because 2.6 has no 480p, `--draft` on a
-2.6 film is refused unless `film.draftModel` names a model that does.
+2.6 is the default final. Both 2.6 variants require interactive confirmation for new tasks. The standard Ark 2.6 ID drafts on Mini or 2.5 Flash because 2.6 has no 480p.
 
 4K, and 1080p on 2.5, 2.6 and 2.6 Flash, arrive as 10-bit H.265, which some
 players cannot open.
@@ -90,11 +88,7 @@ The Seedance 2.0 models also ship on Volcengine with a `doubao-` prefix. Pre-2.0
 (`seedance-1-0-pro-250528`, `seedance-1-5-pro-251215`) are in the registry with
 `confidence: "inferred"`, so their capability checks report warnings only.
 
-On a 2.0 film the `fast` variant is the one to set as `film.draftModel`: it
-stacks a model discount on top of the 480p resolution drop. It has to be
-activated in the BytePlus console before the id resolves. **On a 2.5 film,
-leave `film.draftModel` unset.** 2.0-fast tops out at 15s, so pointing a 30s
-film at it does not buy a cheap proxy, it buys a refused run. See `workflow.md`.
+The CLI picks Mini for short image-only or text-only Ark 2.0 drafts. Check the selected model with `--draft --dry-run` before buying motion.
 
 ## Never hardcode a vendor prefix
 
@@ -150,7 +144,7 @@ waves of three: about 20 to 30 minutes.
 
 Limits are model-specific. `src/models.ts` is the authority.
 
-**Seedance 2.5 (default) and 2.6.** Product/console ceiling: **30 images, 10
+**Seedance 2.5 and 2.6 (default).** Product/console ceiling: **30 images, 10
 video, 10 audio** per generation, 50 total. Both Flash models take **10, 5 and
 5**. `lintShotsFile` soft-warns above **~16
 references total**, still well below the ceiling but higher than 2.0's ~5,
@@ -302,7 +296,7 @@ beat, and every number below follows from that.
 
 | Field | Value |
 | --- | --- |
-| Id | `dreamina-seedance-2-5-260628` (Ark, the default). Gateway: `bytedance/seedance-2.5` |
+| Id | `dreamina-seedance-2-5-260628` (Ark, explicit pin). Gateway: `bytedance/seedance-2.5` |
 | Duration | 4-30s integer, or `-1` for auto (the API's own default) |
 | Resolutions | 480p, 720p, 1080p, 4K |
 | Aspect ratios | 16:9, 4:3, 1:1, 3:4, 9:16, 21:9, adaptive. 2.5 also reaches any ratio in [0.4, 2.5] via the input assets |
@@ -326,7 +320,7 @@ a photograph and binding the still is unaffected.
 **What `inferred` buys you.** `validateShotAgainstModel` downgrades every
 capability problem on an `inferred` model from error to warning, because
 refusing a shot on a hunch is worse than letting the API arbitrate. 2.5's
-envelope now matches the published docs, but the default model keeps `inferred`
+envelope now matches the published docs, but 2.5 keeps `inferred`
 so a stale entry here cannot block a run. 2.6 and both Flash models are
 `documented`, so the same mismatch is refused there.
 
@@ -334,8 +328,7 @@ Other 2.5 notes:
 
 - Schema duration envelope is 4-30. `validateShotAgainstModel` still caps 2.0
   films at 15s, and 2.0 is `documented`, so there the cap is a hard error.
-- Do not set `film.draftModel` on a 2.5 film. Draft on its own model at 480p;
-  `workflow.md` has the ladder and the trap.
+- Pin `film.draftModel` only when you need to override automatic draft selection.
 - Clay, green-screen, and region edit are prompt conventions only. No new wire
   roles until ModelArk documents them.
 - **Multi-round extend** for films longer than 30s is product-only, and out of

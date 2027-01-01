@@ -14,13 +14,7 @@ generate: a `stills.json` and `shots.json` that pass validation and follow
 - **IS NOT:** the story itself (`storycraft`), running the generations (`vs`),
   Nano Banana still prompts (`nano-banana-2`), or editing the CLI's TypeScript.
 
-**Write for 2.5.** The CLI default is `dreamina-seedance-2-5-260628` on BytePlus
-ModelArk, so a film that omits `film.model` gets 2.5's envelope and 2.5's rules
-on Ark. Ark is the default because it is the only route that returns a usage
-block, which is what lets a run reconcile its quote against the real bill. Name
-`bytedance/seedance-2.5` to route through Vercel AI Gateway instead. Registry
-confidence stays `inferred`: a capability mismatch on 2.5 is reported as a
-warning and the request still goes out, rather than being refused.
+**Write for Seedance 2.6.** Finals default to `dreamina-seedance-2-6-261215` on BytePlus ModelArk and require explicit confirmation. Use 720p or higher. Choose `--draft` for inexpensive 480p motion tests. An explicit `film.model` still takes precedence.
 
 Two worked examples, the same story either way, both lint-clean in CI:
 
@@ -129,10 +123,8 @@ total does not show.
   as much for the same act and is widely reported to weaken prompt adherence, so
   1080p is a delivery upscale (`vs upscale`, free, and only on the shots that
   survive the edit) rather than a generation target.
-- **A 2.5 film sets no `film.draftModel`.** `vs generate --draft` validates
-  against the draft model, and 2.0-fast is documented at 4-15s, so a 30s film
-  with a 2.0-fast draft model is refused outright. Leave it unset and `--draft`
-  runs the film's own model at 480p.
+- **Start with `vs animatic` from existing stills.** For motion, preview `--draft --dry-run`. Default Ark drafts use 2.0 Mini for simple short shots and 2.5 Flash for longer or reference-heavy work.
+- **Ask the user before every paid 2.6 or 2.6 Flash run.** Show the model, shots and upper estimate. Leave the terminal confirmation to the user. Never automate the answer or retry on a pricier model.
 
 ## Related skills
 

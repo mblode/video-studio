@@ -61,8 +61,8 @@ vs stitch films/lighthouse/shots.json --xfade 0.4
 ```
 
 All twelve clips are estimated at $14.52. There is no 480p draft pass here: it
-would add about $6.45, and a draft does not guarantee the same shot at full
-quality. Clips this short are cheaper to retake.
+would add about $3.23 on Seedance 2.0 Mini, and a draft does not guarantee the
+same shot on the final model.
 
 ## Judge it
 

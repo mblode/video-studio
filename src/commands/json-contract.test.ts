@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as FfmpegModule from "../ffmpeg.js";
+import { MODEL_IDS } from "../models.js";
 import { MockVideoProvider } from "../provider.js";
 import { runDoctor } from "./doctor.js";
 import type { GenerateOptions } from "./generate.js";
@@ -120,7 +121,7 @@ async function writeFilm(): Promise<string> {
   await writeFile(
     path,
     JSON.stringify({
-      film: { title: "T" },
+      film: { model: MODEL_IDS.seedance25Ark, title: "T" },
       shots: [{ id: "s01", prompt: "p", seed: 1 }],
     })
   );
@@ -164,7 +165,7 @@ function stitchOptions(
 /** A film whose one shot has been generated and downloaded, no network. */
 async function generatedFilm(): Promise<string> {
   const shotsFile = await writeFilm();
-  const client = new MockVideoProvider();
+  const client = new MockVideoProvider({ modelId: MODEL_IDS.seedance25Ark });
   await payloadOf(() => runGenerate(shotsFile, generateOptions(), { client }));
   return shotsFile;
 }
@@ -252,7 +253,7 @@ describe("--json payload contract", () => {
 
   it("vs generate emits { pass, pending, status } when there is nothing to do", async () => {
     const shotsFile = await generatedFilm();
-    const client = new MockVideoProvider();
+    const client = new MockVideoProvider({ modelId: MODEL_IDS.seedance25Ark });
     const payload = await payloadOf(() =>
       runGenerate(shotsFile, generateOptions(), { client })
     );

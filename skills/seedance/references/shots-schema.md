@@ -6,8 +6,8 @@ ignored field. A rule below either fails validation or degrades a paid
 generation, so always `--dry-run` first.
 
 Several rules are **model-dependent**, keyed off `film.model`. A file with no
-`film.model` is validated as Seedance 2.5 on BytePlus ModelArk
-(`dreamina-seedance-2-5-260628`), because that is the CLI's built-in default.
+`film.model` is validated as Seedance 2.6 on BytePlus ModelArk
+(`dreamina-seedance-2-6-261215`), because that is the CLI's built-in default.
 Pin `"model": "dreamina-seedance-2-0-260128"` for 2.0's rules, or
 `"model": "bytedance/seedance-2.5"` to run 2.5 through Vercel AI Gateway.
 
@@ -185,10 +185,7 @@ used under `--draft`), `outputDir`, `promptPreamble` (prepended to every shot
 prompt, blank-line joined), `defaults` (`ratio`, `duration`, `resolution`,
 `cameraFixed`, `generateAudio`, `watermark`).
 
-**`film.draftModel` on a 2.5 film: leave it unset.** `vs generate --draft`
-validates every shot against the draft model, and `dreamina-seedance-2-0-fast-260128`
-is documented at 4-15s, so a 30s film with that draft model is **refused**, not
-warned. Unset, `--draft` runs the film's own model at 480p with audio off.
+Leave `film.draftModel` unset for automatic budget drafts. Preview the actual model with `--draft --dry-run`. Explicit pins must support the whole selection at 480p.
 
 **`cards`.** Each has `after` (`"start"`, `"end"`, or a shot id) and at least
 one of `text`, `image` (a local svg, png, jpg or webp, drawn centred, for a

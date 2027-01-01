@@ -108,7 +108,9 @@ function lacksTimestampPlan(prompt: string): boolean {
 const ORDINAL_PATTERN =
   /(?:@|<)?\s*\b(?<kind>image|video|audio)[\s_]*(?<index>\d+)/giu;
 
-function boundOrdinals(prompt: string): Map<ShotReference["type"], number> {
+export function boundOrdinals(
+  prompt: string
+): Map<ShotReference["type"], number> {
   const highest = new Map<ShotReference["type"], number>();
   for (const match of prompt.matchAll(ORDINAL_PATTERN)) {
     // ORDINAL_PATTERN only matches these three, so the narrowing is sound.
@@ -761,7 +763,7 @@ function lintDraftModelEnvelope(file: ShotsFile): string[] {
     return [];
   }
   return [
-    `film.draftModel "${draftModel}" cannot render every shot, so \`vs generate --draft\` will refuse this film: ${[...offenders].join("; ")}. Unset film.draftModel to draft on the film's own model at 480p.`,
+    `film.draftModel "${draftModel}" cannot render every shot, so \`vs generate --draft\` will refuse this film: ${[...offenders].join("; ")}. Unset film.draftModel and preview the automatic choice with --draft --dry-run.`,
   ];
 }
 

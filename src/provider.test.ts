@@ -62,7 +62,7 @@ describe("MockVideoProvider", () => {
     // route that returns a usage block and so the only one whose cost estimate
     // reconciles against the real bill.
     expect(provider.modelId).toBe(DEFAULT_VIDEO_MODEL);
-    expect(DEFAULT_VIDEO_MODEL).toBe("dreamina-seedance-2-5-260628");
+    expect(DEFAULT_VIDEO_MODEL).toBe("dreamina-seedance-2-6-261215");
     // Ark's literal wire body: the prompt is the first `content` item, not a
     // top-level `prompt` field. That shape IS the point of keeping Ark
     // hand-written — `payloadHash` audits these bytes.

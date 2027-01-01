@@ -155,7 +155,7 @@ export function buildProgram(): Command {
     )
     .option(
       "--draft",
-      "cheap 480p, audio-off pass into tasks.draft.json / output-draft/ (uses film.draftModel if set)",
+      "480p silent pass into tasks.draft.json / output-draft/ (automatic budget model or film.draftModel)",
       false
     )
     .option(
@@ -188,7 +188,7 @@ export function buildProgram(): Command {
     )
     .option(
       "--yes",
-      "skip the cost confirmation prompt (required non-interactively)",
+      "skip the cost prompt except for Seedance 2.6 and 2.6 Flash, which always require interactive confirmation",
       false
     )
     .action(async (shotsFile: string, options) => {

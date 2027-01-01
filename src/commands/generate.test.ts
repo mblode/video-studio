@@ -3,12 +3,13 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+import * as prompts from "@clack/prompts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { clipTokens } from "../cost.js";
 import { loadManifest } from "../manifest.js";
 import type * as ManifestModule from "../manifest.js";
-import { DEFAULT_VIDEO_MODEL, lookupModel } from "../models.js";
+import { DEFAULT_VIDEO_MODEL, lookupModel, MODEL_IDS } from "../models.js";
 import type { PollOptions } from "../poll.js";
 import { createArk } from "../providers/ark.js";
 import { loadShotsFile } from "../shots.js";
@@ -16,9 +17,15 @@ import type { VideoModelV4 } from "../spec/video-model.js";
 import { storyHash } from "../story-lock.js";
 import { DEFAULT_RESOLUTION } from "../types.js";
 import type { ArkTask, CreateTaskRequest, ManifestEntry } from "../types.js";
+import * as context from "./context.js";
 import type { GenerateOptions } from "./generate.js";
 import { runGenerate } from "./generate.js";
 import type * as OutputModule from "./output.js";
+
+vi.mock(import("@clack/prompts"), async (load) => ({
+  ...(await load()),
+  confirm: vi.fn(),
+}));
 
 vi.mock("../download.js", () => ({
   downloadFile: vi.fn(async (_url: string, outputPath: string) => {
@@ -169,7 +176,7 @@ async function scaffold(
   const shotsPath = join(dir, "shots.json");
   // Pinned to MODEL_ID rather than left to the default, so the film and
   // `fakeClient` always agree about which model is being exercised. The CLI
-  // default is 2.5; these tests are about 2.0's envelope.
+  // default is 2.6; these tests are about 2.0's envelope.
   await writeFile(
     shotsPath,
     JSON.stringify({ film: { model: MODEL_ID, title: "T" }, shots })
@@ -691,7 +698,7 @@ describe("runGenerate", () => {
   });
 
   it("refuses a 24s shot on Seedance 2.0 even though the schema allows 30", async () => {
-    // `scaffold` pins 2.0; the CLI default is 2.5, which accepts 24s.
+    // `scaffold` pins 2.0; the CLI default is 2.6, which accepts 24s.
     const shotsPath = await scaffold([{ duration: 24, id: "a", prompt: "p" }]);
     const failure = await runGenerate(shotsPath, opts({ dryRun: true }), {
       client: fakeClient(),
@@ -881,11 +888,10 @@ describe("the quote and the request", () => {
 
   it("prices the draft overrides, not the authored values", async () => {
     const shotsPath = await scaffoldMixed();
-    await runGenerate(shotsPath, opts({ draft: true, dryRun: true }), {
-      client: fakeClient([], undefined, DEFAULT_VIDEO_MODEL),
-    });
+    await runGenerate(shotsPath, opts({ draft: true, dryRun: true }));
 
     const { payloads, quotedTokens, wireTokens } = dryRunReport();
+    expect(payloads[0]?.model).toBe(MODEL_IDS.seedance20Mini);
     expect(payloads[0]?.resolution).toBe("480p");
     expect(wireTokens).toBeGreaterThan(0);
     expect(quotedTokens).toBe(wireTokens);
@@ -1050,4 +1056,136 @@ describe("runGenerate --max-cost", () => {
       })
     ).resolves.toBeUndefined();
   });
+});
+
+describe("paid model selection", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("requires a new affirmative answer even for a forced 2.6 retake", async () => {
+    const model = MODEL_IDS.seedance26;
+    const path = await scaffold([]);
+    await writeFile(
+      path,
+      JSON.stringify({
+        film: { title: "T" },
+        shots: [{ id: "a", prompt: "p" }],
+      })
+    );
+    const client = fakeClient([], undefined, model);
+    const previous = process.exitCode;
+    const interactive = vi
+      .spyOn(context, "assertInteractive")
+      .mockImplementation(() => {});
+    const prompt = vi
+      .mocked(prompts.confirm)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false);
+    try {
+      await runGenerate(path, opts(), { client });
+      await runGenerate(path, opts({ force: true }), { client });
+      expect(prompt).toHaveBeenCalledTimes(2);
+      expect(prompt).toHaveBeenCalledWith(
+        expect.objectContaining({
+          initialValue: false,
+          message: expect.stringContaining(model),
+        })
+      );
+      expect(client.doStart).toHaveBeenCalledTimes(1);
+      expect(process.exitCode).toBe(1);
+    } finally {
+      process.exitCode = previous;
+      interactive.mockRestore();
+      prompt.mockReset();
+    }
+  });
+
+  it("collects an existing 2.6 task without another purchase or prompt", async () => {
+    vi.stubEnv("CI", "1");
+    const model = MODEL_IDS.seedance26;
+    const path = await scaffold([{ id: "a", prompt: "p" }], {
+      a: entry({
+        params: {
+          duration: 8,
+          generateAudio: true,
+          model,
+          provider: "ark",
+          ratio: "16:9",
+          watermark: false,
+        },
+        shotId: "a",
+        status: "running",
+        taskId: "paid",
+      }),
+    });
+    await writeFile(
+      path,
+      JSON.stringify({
+        film: { model, title: "T" },
+        shots: [{ id: "a", prompt: "p" }],
+      })
+    );
+    const client = fakeClient([], undefined, model);
+    await runGenerate(path, opts({ yes: false }), { client });
+    expect(client.pollTask).toHaveBeenCalledWith("paid", expect.anything());
+    expect(client.doStart).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [MODEL_IDS.seedance26, false],
+    [MODEL_IDS.seedance26Flash, true],
+    ["ark:doubao-seedance-2-6-261215", false],
+    ["bytedance/seedance-2.6", false],
+    ["aisdk:bytedance/seedance-2.6-flash", true],
+  ] as const)("never lets --yes approve %s", async (model, draft) => {
+    vi.stubEnv("CI", "1");
+    const path = await scaffold([]);
+    await writeFile(
+      path,
+      JSON.stringify({
+        film: { title: "T", ...(draft ? { draftModel: model } : { model }) },
+        shots: [{ id: "a", prompt: "p" }],
+      })
+    );
+    const client = fakeClient([], undefined, model);
+    await expect(
+      runGenerate(
+        path,
+        opts({ draft, force: true, maxCost: 100, wait: false }),
+        { client }
+      )
+    ).rejects.toMatchObject({
+      code: "not_interactive",
+      message: expect.stringContaining(model),
+    });
+    expect(client.doStart).not.toHaveBeenCalled();
+    expect(
+      existsSync(join(dirname(path), draft ? "tasks.draft.json" : "tasks.json"))
+    ).toBe(false);
+  });
+
+  it.each([
+    [MODEL_IDS.seedance25Ark, 8, "p", MODEL_IDS.seedance20Mini],
+    [MODEL_IDS.seedance26, 30, "p", MODEL_IDS.seedance25Flash],
+    [MODEL_IDS.seedance25Ark, 8, "Image_1 moves", MODEL_IDS.seedance25Flash],
+    [MODEL_IDS.seedance20, 15, "p", MODEL_IDS.seedance20Mini],
+  ] as const)(
+    "submits a compatible draft for %s at %is (%s)",
+    async (model, duration, prompt, expected) => {
+      const path = await scaffold([]);
+      await writeFile(
+        path,
+        JSON.stringify({
+          film: { model, title: "T" },
+          shots: [{ duration, id: "a", prompt }],
+        })
+      );
+      const client = fakeClient([], undefined, expected);
+      await runGenerate(path, opts({ draft: true, wait: false }), { client });
+      expect(client.doStart).toHaveBeenCalledTimes(1);
+      const manifest = await loadManifest(path, "draft");
+      expect(manifest.entries.a?.params.model).toBe(expected);
+    }
+  );
 });

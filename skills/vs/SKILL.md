@@ -84,8 +84,8 @@ commands.
 - **Seedance 2.5 is about 53% dearer than 2.0 for the same runtime.** What it
   buys is coherence, not price. Three tasks run at once below 4K and one at 4K,
   and a 30s generation takes 10 to 15 minutes.
-- **A 2.5 film sets no `film.draftModel`.** 2.0-fast caps at 15s, so a 30s film pointed at it is refused rather than drafted.
-  Unset, `--draft` runs the film's own model at 480p. `--dry-run` lints for it.
+- **Start with `vs animatic` from existing stills.** For motion, preview `--draft --dry-run`. Default Ark drafts use 2.0 Mini for simple short shots and 2.5 Flash for longer or reference-heavy work.
+- **Ask the user before every paid 2.6 or 2.6 Flash run.** Show the model, shots and upper estimate. Leave the terminal confirmation to the user. Never automate the answer or retry on a pricier model.
 - **Non-interactive runs need `--yes`**, or the command fails fast rather than
   hanging. Pair it with `--max-cost <usd>`, which is a hard refusal that
   applies even with `--yes`.
@@ -107,7 +107,7 @@ commands.
 
 ## Requirements
 
-`ARK_API_KEY` in `.env` for the default Seedance 2.5, every other `dreamina-*`
+`ARK_API_KEY` in `.env` for the default Seedance 2.6, every other `dreamina-*`
 id and `vs status <task-id>`; `AI_GATEWAY_API_KEY` (or `VERCEL_OIDC_TOKEN`) for
 Gateway ids such as `bytedance/seedance-2.5`; `GEMINI_API_KEY` for Nano Banana stills, `vs score` (Lyria), and `vs narrate`
 (Gemini 3.8 TTS; `--voice`/`GEMINI_TTS_VOICE`, default `Charon`).
