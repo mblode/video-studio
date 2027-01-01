@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -111,10 +111,48 @@ describe("shipped examples", () => {
       "treatment.md",
       "style-bible.md",
       "beat-sheet.md",
-      "screenplay.md",
+      "screenplay.fountain",
       "shot-list.md",
     ]) {
       expect(existsSync(join(repoRoot, "films/lighthouse", file))).toBe(true);
+    }
+  });
+
+  // The planning documents once disagreed with the prompts about shot lengths,
+  // so an agent reading one was misled about the other. `shots.json` is what
+  // gets paid for, so the documents follow it.
+  it("lighthouse documents match the shots they describe", async () => {
+    const dir = join(repoRoot, "films/lighthouse");
+    const { film, shots } = await loadShotsFile(join(dir, "shots.json"));
+    const expected = shots.map(
+      (shot) => `${shot.id} ${shot.duration ?? film.defaults?.duration}s`
+    );
+    const found = (file: string, pattern: RegExp) =>
+      [...readFileSync(join(dir, file), "utf-8").matchAll(pattern)].map(
+        ({ groups }) => [groups?.id, groups?.length].filter(Boolean).join(" ")
+      );
+
+    expect(
+      found(
+        "beat-sheet.md",
+        /^\| `(?<id>s\d\d-[^`]+)` \| (?<length>\d+s) \|/gmu
+      )
+    ).toEqual(expected);
+    expect(
+      found(
+        "shot-list.md",
+        /^## s\d\d · `(?<id>[^`]+)` · (?<length>\d+s) · KEYFRAME$/gmu
+      )
+    ).toEqual(expected);
+    // Real Fountain: an unprefixed heading with the shot as its scene number.
+    expect(
+      found("screenplay.fountain", /^(?:INT|EXT)\. .+ #(?<id>s\d\d)#$/gmu)
+    ).toEqual(shots.map((shot) => shot.id.slice(0, 3)));
+    for (const shot of shots) {
+      expect(shot.beat).toBeTruthy();
+      expect(shot.references?.map((ref) => ref.url)).toEqual([
+        `./stills/${shot.id}.png`,
+      ]);
     }
   });
 });

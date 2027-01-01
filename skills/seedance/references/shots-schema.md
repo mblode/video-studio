@@ -14,7 +14,7 @@ Pin `"model": "dreamina-seedance-2-0-260128"` for 2.0's rules, or
 Two worked, lint-clean files to read alongside this, both the same story:
 `examples/shots-2-5.json` (2.5, two 30s acts, each an ordinal-bound pack) and
 `films/lighthouse/shots.json` plus `films/lighthouse/stills.json` (2.0, twelve
-8s shots, and the complete pipeline end to end).
+shots of 6 to 12 seconds, and the complete pipeline end to end).
 
 ## Contents
 
@@ -35,12 +35,12 @@ composition of every shot, plus any character, prop, or environment plate.
 ```json
 {
   "model": "gemini-nano-banana-3",
-  "outputDir": "./stills-v2",
+  "outputDir": "./stills",
   "ratio": "1:1",
   "stills": [
     {
       "id": "s01-last-arrival",
-      "prompt": "Photorealistic expressionist maritime black-and-white keyframe, exact 1.10:1 almost-square composition, orthochromatic tonal response... Literal opening composition: remote white stone lighthouse rises vertically through pearl-grey dusk, lamp room dark, cottage compressed below, wet path entering at bottom; THE RELIEF is small on the path in a pale slick oilskin.",
+      "prompt": "Photorealistic expressionist maritime black-and-white keyframe, square composition, orthochromatic tonal response... Literal opening composition: remote white stone lighthouse rises vertically through pearl-grey dusk, lamp room dark, cottage compressed below, wet path entering at bottom; THE RELIEF is small on the path in a pale slick oilskin.",
       "ratio": "1:1"
     }
   ]
@@ -146,8 +146,7 @@ Generated with `vs generate`. One shot is one paid task.
     "promptPreamble": "Photorealistic expressionist maritime cinema in stark black-and-white... Reference images are bound by ordinal: each @Image N is named in the timestamp plan with the one job it does, and is used for nothing else. Realtime speed, brisk natural motion. Keep every frame subtitle-free and free of any watermark or on-screen lettering."
   },
   "cards": [
-    { "after": "start", "text": "THE LAST WATCH", "duration": 3, "transition": 0.4 },
-    { "after": "end", "text": "THE WATCH PASSES ON", "duration": 3, "fontSize": 48, "transition": 0.7 }
+    { "after": "start", "text": "THE LAST WATCH", "duration": 3, "transition": 0.4 }
   ],
   "shots": [
     {

@@ -10,7 +10,7 @@ Rules are **model-dependent**, keyed off `film.model`. A file with no `film.mode
 Worked examples:
 
 - `examples/shots-2-5.json` — 2.5, two 30s acts
-- `films/lighthouse/shots.json` + `stills.json` — 2.0, twelve 8s shots, full pipeline
+- `films/lighthouse/shots.json` + `stills.json` — 2.0, twelve shots of 6 to 12 seconds, full pipeline
 
 ## Story screenings
 
@@ -23,7 +23,7 @@ Generated first with `vs stills`. Locks the look: literal opening composition of
 ```json
 {
   "model": "gemini-nano-banana-3",
-  "outputDir": "./stills-v2",
+  "outputDir": "./stills",
   "ratio": "1:1",
   "stills": [
     {

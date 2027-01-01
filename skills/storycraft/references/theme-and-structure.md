@@ -107,9 +107,9 @@ they never hear stated.
 
 `films/lighthouse/` runs the argument that expertise is worth nothing if pride
 will not let it be shared. Its hero prop is a dark iron service key, kept on the
-keeper's belt and used by him alone at stasis, looked at and not offered when the
-drive breaks, removed and handed over at the turn, and set beside the logbook for
-the relief at dawn. No narration states the theme. The key's position does.
+keeper's belt and used by him alone at stasis, asked for and not offered when the
+drive breaks, handed over under pressure at the turn, and given freely to the
+relief at dawn. No narration states the theme. The key's position does.
 
 ## Rules encode a reason
 

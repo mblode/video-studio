@@ -21,10 +21,10 @@ Two worked examples, the same story either way, both lint-clean in CI:
 | File | Shows |
 | --- | --- |
 | `examples/shots-2-5.json` | 2.5: the film as two 30s acts, timestamp plans, each bound to an ordinal reference pack; act 2 names the plate that opens it |
-| `films/lighthouse/` | 2.0: the same film as twelve 8s shots, the complete planning ladder, keyframe-per-shot, cards, a real run |
+| `films/lighthouse/` | 2.0: the whole film as twelve shots of 6 to 12 seconds, every planning document, one keyframe per shot |
 
 `lighthouse` is the end-to-end demo of the whole pipeline and stays the model
-for structure, anchoring, and planning documents. Its 8s `Shot N:` clips are
+for structure, anchoring, and planning documents. Its short `Shot N:` clips are
 2.0's shape, not a template for a 2.5 act.
 
 ## Read before writing

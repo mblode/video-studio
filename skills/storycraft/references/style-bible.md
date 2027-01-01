@@ -54,10 +54,10 @@ One block per location, written as emotional language rather than decoration.
 Colour and light carry feeling and mark act turns, so choose a palette for what
 it makes the audience feel, then describe it concretely.
 
-The lighthouse film moves through four linked palettes: **steel-blue dusk** for
-the guarded arrival, **warm tower interiors** for craft and disagreement,
-**near-black storm** broken by lightning and amber beam for crisis, then
-**silver dawn and clear indigo** for the handover and new watch.
+The lighthouse film is black-and-white, so its palettes are tones: **pearl-grey
+dusk** for the guarded arrival, **hard white pools falling to black** for the
+tower, **near-black storm** for the crisis, then **silver dawn** for the handover
+and **one clean white beam through haze** for the new watch.
 
 Write each block as setting, plus light, plus colour family, plus a few
 concrete fixtures.
@@ -87,17 +87,16 @@ The lighthouse pair:
 
 ```text
 THE KEEPER
-A lean weathered man in his late sixties, grey stubble, navy wool coat, faded
-red scarf, working with deliberate economy and no wasted step.
+a lean weathered man in his late sixties with grey stubble, near-black wool coat,
+thick dark scarf and black boots
 
 THE RELIEF
-A woman in her early thirties with cropped dark curls, mustard-yellow oilskin,
-dark teal sweater and brown canvas tool roll; still while observing, fast and
-precise once she acts.
+a woman in her early thirties with cropped dark curls, pale slick oilskin, black
+sweater and worn canvas tool roll
 ```
 
-Navy and red against mustard and teal: the audience reads them apart even in a
-storm-lit machinery room. When a character ages, write the older block as "the
+Matte black wool against pale slick oilskin: the audience reads them apart even
+in a storm-lit machinery room, with no colour to help. When a character ages, write the older block as "the
 same character as X, grown into...", keep the load-bearing features, and update
 only what time changes.
 
@@ -105,7 +104,7 @@ only what time changes.
 
 A hero prop that must read identically every appearance gets its own block. The
 test is thematic, not visual: an object earns a block when the story turns on
-it. The lighthouse film pins the brass winding key and grey meter because their
+it. The lighthouse film pins the dark iron key and grey meter because their
 ownership and final coexistence carry the character arc. It also pins the
 Fresnel lens and drive because their working, frozen, and restored states carry
 the external stakes.
@@ -132,10 +131,14 @@ Where story constraints live, not just visual consistency. Anchors are rules
 that shape staging across shots; secrets are facts the audience does not yet
 know, which dictate what the camera may reveal and when.
 
-The lighthouse film runs four. **The lamp is dark until s05. The key remains
-with the keeper until s10. His left palm is uninjured before s08 and wrapped
-afterward. The boat's reef geography in s07 and s11 mirrors exactly**, so the
-corrected course reads without explanation.
+The lighthouse film keeps them in two tables in its style bible: where every
+object is after each shot, and whether the lamp is lit and the lens turning. **The
+lamp is dark until s05. The key stays with the keeper until s09. His left palm is
+cut in s07 and wrapped from s08. The boat's reef geography in s06 and s10 mirrors
+exactly**, so the corrected course reads without explanation.
+
+Write object states in one place only. The same fact in four documents becomes
+four different facts, and the prompt is where you pay for it.
 
 Write anchors as flat rules. A single constraint like that governs staging,
 eyelines, and pacing for half the film. When a shot opens on a keyframe still,

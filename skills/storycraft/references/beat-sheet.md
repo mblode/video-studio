@@ -44,24 +44,28 @@ cutting inside the row and the sub-plan is the only place you get to say where.
 
 ### Seedance 2.0: one row per beat
 
-The demo film (`films/lighthouse/`), twelve generations and two cards:
+The demo film (`films/lighthouse/`), twelve generations and one card:
 
 ```
 | # | Generation | Dur | Anchor | Beat |
 | --- | --- | --- | --- | --- |
-| s01 | Last arrival | 8s | KEYFRAME s01-last-arrival | suitcase closes / relief approaches / dark tower waits |
-| s02 | Refusal | 8s | KEYFRAME s02-refusal | offer refused / key retained / mugs separated |
-| s03 | Worn link | 8s | KEYFRAME s03-worn-link | he listens / she measures / warning dismissed |
-| s04 | Boat approaches | 8s | KEYFRAME s04-boat-approaches | radio static / boat in fog / keeper climbs |
-| s05 | Pride breaks drive | 8s | KEYFRAME s05-pride-breaks-drive | lamp ignites / link breaks / beam stops inland |
-| s06 | Reef in dark | 8s | KEYFRAME s06-reef-in-dark | reef appears / wheel fails / weak signal |
-| s07 | Hand crank fails | 8s | KEYFRAME s07-hand-crank-fails | key forced / train kicks / keeper injured |
-| s08 | Motor needs key | 8s | KEYFRAME s08-motor-needs-key | motor mounted / clutch locked / key needed |
-| s09 | Trust turns light | 8s | KEYFRAME s09-trust-turns-light | key offered / methods combine / lens turns |
-| s10 | Safe water | 8s | KEYFRAME s10-safe-water | beam finds boat / wheel turns / reef clears |
-| s11 | Duty handed over | 8s | KEYFRAME s11-duty-handed-over | key left / key taken / keeper departs |
-| s12 | Next watch | 8s | KEYFRAME s12-next-watch | she listens / lamp starts / beam reaches stranger |
+| s01 | Last arrival | 7s | KEYFRAME s01-last-arrival | suitcase closes / she climbs with a motor case / he sees the case first |
+| s02 | Refusal | 8s | KEYFRAME s02-refusal | handshake refused / key kept / mugs set apart |
+| s03 | Worn link | 9s | KEYFRAME s03-worn-link | he listens / she finds the worn link / spare refused |
+| s04 | Boat approaches | 6s | KEYFRAME s04-boat-approaches | fog at the window / boat steers in / he climbs |
+| s05 | Pride breaks drive | 8s | KEYFRAME s05-pride-breaks-drive | lamp lit, lens turns / link parts / beam stops, aimed inland |
+| s06 | Reef in dark | 6s | KEYFRAME s06-reef-in-dark | boat steers clear of one breaker / another ahead, horn |
+| s07 | Hand crank fails | 6s | KEYFRAME s07-hand-crank-fails | crank will not give / key cuts his palm / she gives it back |
+| s08 | Motor needs key | 8s | KEYFRAME s08-motor-needs-key | motor carried up / motor runs, light still / she asks for the key |
+| s09 | Trust turns light | 12s | KEYFRAME s09-trust-turns-light | horn, and the hand opens / clutch unlocked together / the light moves |
+| s10 | Safe water | 6s | KEYFRAME s10-safe-water | beam shows the channel / bow answers / boat clears the reef |
+| s11 | Duty handed over | 9s | KEYFRAME s11-duty-handed-over | key returned, then given / handshake / he looks back once |
+| s12 | Next watch | 11s | KEYFRAME s12-next-watch | new link runs true / she listens / key, meter, beam, stranger |
 ```
+
+The lengths are uneven on purpose. The crisis is cut short; the choice (s09) and
+the final image (s12) get the time. Equal rows are a sign the lengths were never
+decided.
 
 - **#**: the shot id, the join key to `shots.json`. Cards get a `-`.
 - **Generation**: a short human name for the beat.
@@ -87,11 +91,10 @@ turns into an internal timestamp sub-plan:
 | # | Act | Time (film) | Dur | Anchor | Internal timestamp plan |
 | --- | --- | --- | --- | --- | --- |
 | - | Title card | 0:00-0:03 | 3s | - | LIGHTHOUSE |
-| a01 | Arrival refused | 0:03-0:33 | 30s | MODE B (keeper, relief, tower plate) | 0-5s boat lands on the slip / 6-11s she climbs to the door / 12-17s the offered hand is refused / 18-23s she measures, he listens / 24-30s two mugs set apart, door closes |
+| a01 | Arrival refused | 0:03-0:33 | 30s | MODE B (keeper, relief, tower plate) | 0-5s she climbs to the door / 6-11s the offered hand is refused / 12-17s two mugs set apart / 18-23s he listens, she measures / 24-30s the spare link is refused |
 | a02 | The drive breaks | 0:33-1:03 | 30s | MODE B (keeper, lamp room, reef plate) | 0-5s radio static, boat in fog / 6-12s the lamp ignites / 13-18s the worn link snaps, beam stops inland / 19-24s the reef surfaces under the hull / 25-30s he forces the key, the train kicks, his palm opens |
 | a03 | Trust turns light | 1:03-1:33 | 30s | MODE B (keeper, relief, service shaft) | 0-6s the motor is mounted, clutch locked / 7-12s he looks from the frozen beam to her open palm / 13-18s the key changes hands / 19-24s she unlocks the clutch, he holds the broken train clear / 25-30s crane up, the lens turns, bars cross both faces |
-| a04 | Next watch | 1:33-2:03 | 30s | MODE B (relief, lamp room, dawn plate) | 0-6s the beam finds the boat / 7-12s the wheel turns, the reef clears / 13-18s he sets the key on the ledge / 19-24s he goes down the stairs alone / 25-30s she stands behind the lens, key and meter together, the beam reaches a stranger |
-| - | End card | 2:03-2:05 | 2s | - | The End |
+| a04 | Next watch | 1:33-2:03 | 30s | MODE B (relief, lamp room, dawn plate) | 0-6s the beam finds the boat / 7-12s the wheel turns, the reef clears / 13-18s she returns the key, he gives it back / 19-24s he offers his hand and goes / 25-30s key and meter together on the ledge, the beam reaches a stranger |
 ```
 
 What changes, and what does not:
@@ -131,12 +134,12 @@ Pick a structural frame first (`story-principles.md`), then map it onto N rows.
 Do the arithmetic before any spend. Two sums, not one: clip seconds (the money)
 and wall clock (the afternoon).
 
-**2.0, 8s rows.** Twelve generations at 8s is 96s of clips, plus two 3s cards,
-so about 1:42 before crossfade overlap. Three run concurrently, so twelve
+**2.0, short rows.** The demo's twelve generations add up to 96s of clips, plus
+one 3s card, so 1:39 before crossfade overlap. Three run concurrently, so twelve
 generations is four waves of a few minutes each.
 
-**2.5, 30s acts.** Four acts at 30s is 120s of clips, plus the same two cards,
-so about 2:06. The same 120s at 720p bills the same 2,592,000 tokens either
+**2.5, 30s acts.** Four acts at 30s is 120s of clips, plus the same card,
+so about 2:03. The same 120s at 720p bills the same 2,592,000 tokens either
 way, but 2.5 charges a dearer rate for them (roughly +53%). A 30s generation
 takes 10 to 15 minutes and three run at once, so a four-act or a six-act film is
 two waves: about 20 to 30 minutes.
@@ -167,16 +170,16 @@ Six kinds worth running:
 
 - **Theme ladder.** One line per beat showing how it advances the controlling
   idea. For the lighthouse film: the keeper retains the key, dismisses the
-  relief's meter, fails alone, combines methods, hands over the key, and finally
-  leaves key and meter together. A rung that does not advance the idea is
+  relief's meter, fails alone, hands over the key under pressure, then gives it
+  freely, and finally key and meter sit together. A rung that does not advance the idea is
   decoration.
 - **An object traced as states.** Follow one thing through its whole life. The
-  key: withheld (s02), used unsuccessfully (s07), required by both methods (s08),
-  passed during climax (s09), inherited (s11–s12), integrated with the meter
-  (s12). Every state gets a row.
+  key: withheld (s02), dropped and returned to him (s07), asked for (s08), given
+  under pressure (s09), returned and given freely (s11), beside the meter (s12).
+  Write the states once, in the style bible's object table.
 - **Constraint audits.** Rules the film must never break, verified row by row.
   The lighthouse keeps every role anonymous, the keeper's left palm uninjured
-  before s08 and wrapped after it, and the key with the keeper until s10.
+  before s07 and wrapped from s08, and the key with the keeper until s09.
 - **Anchor map.** Every row's anchor in one place: the keyframe still it names,
   or the pack it names. Confirms no row is unanchored, that every still it names
   is actually in `stills.json`, and that a still shared by two rows is

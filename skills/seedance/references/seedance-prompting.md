@@ -85,10 +85,10 @@ narrative turn, the camera method, and the rhythm to the clock. From
 
 ```
 0-5s: open mid-action on a wide exterior pushing toward the vertical tower as wind lashes the long grass sideways; THE RELIEF climbs the lower path with her tool roll and a compact dark motor case, the lamp above her completely unlit; <wind tearing across grass, surf below, boots on wet stone>.
-6-11s: hard cut to a cramped vertical two-shot across an open iron door; she offers her right hand, he takes the motor case from her instead, sets it against the stone wall and pushes the door shut between them; <iron hinges, a case set down on stone, a door closing hard>.
-12-19s: hard cut low into the machinery room; he draws a large dark iron service key from inside his coat, fits it and winds the counterweight upward in long even strokes while she raises a grey vibration meter behind the guarded chain; <ratchet clicking, chain taking load, a meter ticking>.
+6-11s: hard cut to a cramped vertical two-shot across an open iron door; she offers her right hand, he takes the motor case from her instead and sets it against the stone wall, and her offered hand stays empty; <a case set down on stone, wind through the open door>.
+12-19s: hard cut low into the machinery room; he takes a large dark iron service key from his belt, fits it and winds the counterweight upward in long even strokes while she raises a grey vibration meter behind the guarded chain; <ratchet clicking, chain taking load, a meter ticking>.
 20-25s: cut to macro inside the guard; one link passes through frame rubbed bright and thin against its neighbours, then climbs out of shot; <chain links knocking, metal under strain>.
-26-30s: pull back to a locked two-shot; he steps across the guard to block her view, pockets the key and holds her eye; she lowers the meter without looking away; <the drive settling, wind through stone, no music>.
+26-30s: pull back to a locked two-shot; he steps across the guard to block her view, clips the key back to his belt and holds her eye; she lowers the meter without looking away; <the drive settling, wind through stone>.
 ```
 
 `0-6s:` / `7-14s:` ranges and `[0:00-0:06]` brackets both satisfy the lint.
@@ -223,10 +223,10 @@ stops a prop existing twice.
 The 2.0 equivalent, from `films/lighthouse/shots.json` (`s09-trust-turns-light`):
 
 ```
-The opening frame matches the provided keyframe: close two-shot over the exposed service shaft, THE RELIEF holds one open palm between them, THE KEEPER grips the dark iron key, and the motor is already mounted.
-Shot 1: completely locked hand close; after the second horn he looks from the frozen beam to her palm, unclips the key and places it there; <muffled horn, belt clip, one metal chime>.
-Shot 2: cut low along the drive; he points out the concealed release, she unlocks the clutch while he holds the broken weight train clear, then she couples the motor; <key turning, clutch clack, coupling lock>.
-Shot 3: crane upward through the stairwell as she starts the motor; the flywheel and Fresnel lens turn, and pale bars travel across both faces for the first time; <motor rising, gears catching cleanly, glass resonance, storm wind>.
+Use @Image 1 as the first frame. Close on hands over the exposed service shaft: THE KEEPER's right fist closed around the dark iron key at his belt, THE RELIEF's empty open palm waiting beside it, one motionless bar of lamplight on the wall behind.
+Shot 1: locked on the hands; the horn sounds a second time; his fist tightens, then opens; he unclips the key and lays it in her palm; at the end only she holds the key; <one long muffled horn, belt clip, one metal chime>.
+Shot 2: cut low along the drive; he guides her hand to the locked clutch cover, she turns the key and it opens, he hauls the broken chain clear and the motor takes the shaft; <key turning, clutch clack, motor rising>.
+Shot 3: cut wide up the stairwell; the bar of lamplight starts to move, sweeps across both upturned faces and climbs out of frame; <gears catching cleanly, glass resonance>.
 ```
 
 ## Bracket semantics
@@ -428,9 +428,8 @@ been writing: do not say "use only as a first-frame reference", "reference the
 opening composition", or "first-frame composition reference", and **do not merge
 the role statement into the action sentence**. Put the exact sentence on its
 own, then describe that frame's composition, subject positions, prop states and
-camera direction in a separate sentence after it. `films/lighthouse` opens its
-shots with "The opening frame matches the provided keyframe: ..." which is both
-weakened and merged; treat that as 2.0-era phrasing rather than a template.
+camera direction in a separate sentence after it. Every shot in
+`films/lighthouse` opens this way.
 
 **A frame role takes the ratio from the image, not from `ratio`.** On 2.5 and
 2.6, first-frame, first-and-last-frame, video-edit and video-extend tasks accept

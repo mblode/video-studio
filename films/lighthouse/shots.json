@@ -5,12 +5,11 @@
     "outputDir": "./output",
     "defaults": {
       "ratio": "1:1",
-      "duration": 8,
       "resolution": "720p",
       "generateAudio": true,
       "watermark": false
     },
-    "promptPreamble": "Photorealistic expressionist maritime cinema in stark black-and-white, composed for an exact almost-square 1.10:1 frame inherited from the first-frame keyframe. Orthochromatic tonal response renders skin pale, sky chalky, wool and wet rock nearly black. Hard practical light, deep crushed shadows, silver halation, coarse 35mm grain, slight gate weave, salt haze, real spray and condensation. Claustrophobic, severe, human, and grounded. Realtime speed, brisk natural motion, precise physical action. Diegetic sound only. Keep every frame subtitle-free and free of flags, brands, dialogue, logos, watermarks, readable labels, and on-screen lettering."
+    "promptPreamble": "Photorealistic expressionist maritime cinema in stark black-and-white, composed for a square frame. Orthochromatic tonal response renders skin pale, sky chalky, wool and wet rock nearly black. Hard practical light, deep crushed shadows, silver halation, coarse 35mm grain, slight gate weave, salt haze, real spray and condensation. Claustrophobic, severe, human, and grounded. Realtime speed, brisk natural motion, precise physical action. Diegetic sound only. Keep every frame subtitle-free and free of flags, brands, dialogue, logos, watermarks, readable labels, and on-screen lettering."
   },
   "cards": [
     {
@@ -18,20 +17,15 @@
       "text": "THE LAST WATCH",
       "duration": 3,
       "transition": 0.4
-    },
-    {
-      "after": "end",
-      "text": "THE WATCH PASSES ON",
-      "duration": 3,
-      "fontSize": 48,
-      "transition": 0.7
     }
   ],
   "shots": [
     {
       "id": "s01-last-arrival",
-      "prompt": "The opening frame matches the provided keyframe: a remote white lighthouse rises through a pearl-grey dusk, its lamp dark, while a wet path and cottage compress beneath it in the exact 1.10:1 frame.\nShot 1: wide exterior pushes toward the vertical tower as wind lashes long grass sideways; THE RELIEF climbs the lower path carrying her brown tool roll and a distinct compact dark motor case; <hard coastal wind, distant surf, boots on gravel>.\nShot 2: cut inside the cottage to a hard-lit hand close-up; THE KEEPER presses a small dark suitcase shut and snaps both latches; <two metal latch clicks, window frame rattling>.\nShot 3: cut to a long-lens close through wet glass; he sees the motor case first, then lifts his eyes to the relief approaching below; <coat cloth under wind, rain ticking glass>.",
-      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and brown canvas tool roll.",
+      "beat": "He packs to leave; she arrives carrying a motor he did not ask for.",
+      "duration": 7,
+      "prompt": "Use @Image 1 as the first frame. A remote white lighthouse rises through pearl-grey dusk, its lamp dark, a wet path and low cottage beneath it.\nShot 1: wide exterior pushes toward the vertical tower as wind lashes long grass sideways; THE RELIEF climbs the lower path with her tool roll in one hand and a compact dark motor case in the other; <hard coastal wind, distant surf, boots on gravel>.\nShot 2: cut inside the cottage to a hard-lit hand close-up; THE KEEPER presses a small dark suitcase shut and snaps both latches; <two metal latch clicks, window frame rattling>.\nShot 3: cut to a long-lens close through wet glass; he looks up, sees the motor case first, then her face; <coat cloth under wind, rain ticking glass>.",
+      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and worn canvas tool roll.",
       "cast": ["keeper", "relief"],
       "ratio": "adaptive",
       "seed": 8201,
@@ -40,14 +34,16 @@
         {
           "role": "first_frame",
           "type": "image",
-          "url": "./stills-v2/s01-last-arrival.png"
+          "url": "./stills/s01-last-arrival.png"
         }
       ]
     },
     {
       "id": "s02-refusal",
-      "prompt": "The opening frame matches the provided keyframe: THE KEEPER and THE RELIEF face each other across the open iron door in a cramped vertical two-shot, her dark motor case hanging at her side.\nShot 1: close wide-angle track as she offers her right hand; he takes the motor case instead, sets it against the stone wall and slams the door against the gale; <case on stone, iron hinge groan, door slam, wind muffling>.\nShot 2: cut to a tight table insert; she reaches toward the large dark iron service key, but his hand closes around it first and clips it to his belt; <keys scraping wood, one metal chime>.\nShot 3: cut to a locked two-shot split by the spiral stair; he sets two enamel mugs far apart and climbs while she looks once at the shelved case, then follows; <ceramic on wood, first iron footfalls>.",
-      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and brown canvas tool roll.",
+      "beat": "She offers her hand. He takes the motor case instead, and keeps the key.",
+      "duration": 8,
+      "prompt": "Use @Image 1 as the first frame. THE KEEPER and THE RELIEF face each other across the open iron door in a cramped vertical two-shot, the dark motor case hanging at her side.\nShot 1: close wide-angle track; she offers her right hand, he takes the motor case from her instead, and sets it against the stone wall; at the end her offered hand is still empty; <case on stone, wind through the open door>.\nShot 2: cut to a tight table insert; she reaches toward the large dark iron service key, but his hand closes around it first and clips it to his belt; <iron scraping wood, one metal chime>.\nShot 3: cut to a locked two-shot split by the spiral stair; he sets two enamel mugs at opposite ends of the table; at the end the mugs stand far apart; <ceramic on wood, then ceramic on wood again>.",
+      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and worn canvas tool roll.",
       "cast": ["keeper", "relief"],
       "ratio": "adaptive",
       "seed": 8202,
@@ -56,14 +52,16 @@
         {
           "role": "first_frame",
           "type": "image",
-          "url": "./stills-v2/s02-refusal.png"
+          "url": "./stills/s02-refusal.png"
         }
       ]
     },
     {
       "id": "s03-worn-link",
-      "prompt": "The opening frame matches the provided keyframe: in the machinery room, a vertical guarded weight chain divides THE KEEPER from THE RELIEF; his hands are empty and her grey vibration meter is ready.\nShot 1: low vertical track as he draws the large dark iron service key from inside his coat, fits it and winds the counterweight upward before leaning close to the gear rhythm; <chain lifting, even clockwork tick, his measured breath>.\nShot 2: cut to macro; she clamps the meter to the housing, its blank needle kicks, and she stops one visibly thinned chain link between gloved fingers; <clamp click, harsh vibration buzz, chain knock>.\nShot 3: cut to a locked confrontation; she holds a clean spare link beside the worn one, but he returns the spare to her roll, pockets the key and winds the weight one turn higher; <fresh link chime, ratchet clacking, strained metal knock>.",
-      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and brown canvas tool roll.",
+      "beat": "Her meter finds a worn link. He hands back the spare and keeps the key.",
+      "duration": 9,
+      "prompt": "Use @Image 1 as the first frame. In the machinery room a guarded vertical weight chain divides THE KEEPER from THE RELIEF, her grey vibration meter in her hand.\nShot 1: low vertical track; he takes the large dark iron key from his belt, fits it and winds the counterweight upward, then stops and leans in to listen to the gears; <chain lifting, even clockwork tick, his measured breath>.\nShot 2: cut to macro; she clamps the meter to the housing, its blank needle kicks, and she stops one visibly thinned chain link between gloved fingers; <clamp click, harsh vibration buzz, chain knock>.\nShot 3: cut to a locked confrontation; she holds a clean spare link beside the worn one, he drops the spare back into her tool roll and clips the key to his belt; at the end the worn link is still in the chain; <fresh link chime, belt clip, strained metal knock>.",
+      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and worn canvas tool roll.",
       "cast": ["keeper", "relief"],
       "ratio": "adaptive",
       "seed": 8203,
@@ -72,14 +70,16 @@
         {
           "role": "first_frame",
           "type": "image",
-          "url": "./stills-v2/s03-worn-link-privacy-v2.png"
+          "url": "./stills/s03-worn-link.png"
         }
       ]
     },
     {
       "id": "s04-boat-approaches",
-      "prompt": "The opening frame matches the provided keyframe: a hard-lit radio room above a fogging sea window, both keepers small beneath it as storm rain erases the horizon.\nShot 1: tight push on the old radio and barometer; static detonates and the blank barometer needle drops; <radio static, warning bell, rain hammering glass>.\nShot 2: whip pan as THE RELIEF wipes condensation from the high window; THE KEEPER reaches her side and both see a small work boat still driving through the last visible channel; <sleeve on wet glass, steady distant diesel, one low horn>.\nShot 3: cut to compressed sea geography; the boat's wake points between black open water and white reef before fog closes over both, then the keeper turns and climbs toward the dark lamp; <surf building, iron stair footfalls>.",
-      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and brown canvas tool roll.",
+      "beat": "A boat is following the channel in as fog closes over it.",
+      "duration": 6,
+      "prompt": "Use @Image 1 as the first frame. A hard-lit radio room under a fogging sea window, THE KEEPER and THE RELIEF small beneath it.\nShot 1: whip pan from the old radio to the window as static detonates and THE RELIEF wipes the glass clear; <radio static, rain hammering glass, sleeve on wet glass>.\nShot 2: cut to compressed sea geography; a small work boat steers for the unlit tower along black open water beside white reef, until fog closes over all of it; <steady distant diesel, surf building>.\nShot 3: cut back close; THE KEEPER turns from the window and climbs toward the dark lamp; <iron stair footfalls>.",
+      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and worn canvas tool roll.",
       "cast": ["keeper", "relief"],
       "ratio": "adaptive",
       "seed": 8204,
@@ -88,14 +88,16 @@
         {
           "role": "first_frame",
           "type": "image",
-          "url": "./stills-v2/s04-boat-approaches.png"
+          "url": "./stills/s04-boat-approaches.png"
         }
       ]
     },
     {
       "id": "s05-pride-breaks-drive",
-      "prompt": "The opening frame matches the provided keyframe: inside the dark lamp room, THE KEEPER fills the foreground at the completely unlit Fresnel lens while THE RELIEF and her meter are trapped behind its vertical iron frame.\nShot 1: hard-lit close wide; he strikes the igniter and the lamp catches, then drives the dark iron key home and engages the clockwork as her meter needle hammers; <flint crack, ignition thump, gears rising, vibration buzz>.\nShot 2: hard cut to macro inside the guard; the established worn link stretches under load, parts cleanly and lashes into its steel guard while both keepers remain safely clear; the lamp dies at the exact instant of the snap; <chain strain, sharp steel snap, gears grinding down>.\nShot 3: hard cut outside to a tower profile in complete darkness; the lighthouse remains black with absolutely no glow and no beam while lightning only silhouettes cloud far offshore; <alarm bell, storm wind, surf exploding below>.",
-      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and brown canvas tool roll.",
+      "beat": "She offers the link again. He starts the drive anyway; it breaks and the beam freezes, aimed inland.",
+      "duration": 8,
+      "prompt": "Use @Image 1 as the first frame. Inside the dark lamp room THE KEEPER fills the foreground at the completely unlit Fresnel lens, THE RELIEF watching from behind its vertical iron frame.\nShot 1: hard-lit close wide; he strikes the igniter and the lamp catches; she holds the clean spare link out to him through the frame, he looks at it and turns the dark iron key at the foot of the lens anyway; the lens begins to revolve; <flint crack, ignition thump, gears rising>.\nShot 2: hard cut to macro inside the chain guard; the worn link stretches under load, parts cleanly and lashes its steel guard, nobody near it; <chain strain, sharp steel snap>.\nShot 3: hard cut to a tower profile outside; the lens has stopped with the lamp still burning, one motionless beam lying across bare inland rock while the sea on the other side stays black; <gears grinding down, alarm bell, surf exploding below>.",
+      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and worn canvas tool roll.",
       "cast": ["keeper", "relief"],
       "ratio": "adaptive",
       "seed": 8205,
@@ -104,13 +106,15 @@
         {
           "role": "first_frame",
           "type": "image",
-          "url": "./stills-v2/s05-pride-breaks-drive-privacy-v3.png"
+          "url": "./stills/s05-pride-breaks-drive.png"
         }
       ]
     },
     {
       "id": "s06-reef-in-dark",
-      "prompt": "The opening frame matches the provided keyframe: sea-level almost-square geography places the working boat below, white reef above right and black open water obscured to the left, with no lighthouse beam.\nShot 1: camera rides beside the stern; the propeller churns strongly and the rudder swings as the hull drops into a trough; <steady diesel, propeller wash, hull impact>.\nShot 2: cut through streaming wheelhouse glass; the anonymous skipper turns the responsive wheel away from one breaker, then sees another white wall appear through fog on the new heading; <wheel chain running, rain on glass, engine holding speed>.\nShot 3: cut to a compressed stern wide; the skipper flashes a handheld signal twice toward the dark tower while reef foam closes on two sides; <two signal clicks, one horn blast, surf becoming louder>.",
+      "beat": "The boat steers perfectly and still cannot find safe water. It sounds its horn.",
+      "duration": 6,
+      "prompt": "Use @Image 1 as the first frame. At sea level a small working boat sits below, white reef above right, black open water between them, and no light reaches the water.\nShot 1: camera rides at water level; the boat swings cleanly away from a breaker under full power; <steady diesel, propeller wash, hull impact>.\nShot 2: cut inside behind the anonymous skipper at the wheel; through streaming glass another white wall rises dead ahead and he sounds the horn; <wheel chain running, rain on glass, one long horn blast>.",
       "ratio": "adaptive",
       "seed": 8306,
       "transition": 0.2,
@@ -118,14 +122,16 @@
         {
           "role": "first_frame",
           "type": "image",
-          "url": "./stills-v2/s06-reef-in-dark.png"
+          "url": "./stills/s06-reef-in-dark.png"
         }
       ]
     },
     {
       "id": "s07-hand-crank-fails",
-      "prompt": "The opening frame matches the provided keyframe: low in the cramped machinery room, THE KEEPER kneels at the manual hand-crank with the broken guarded chain overhead and THE RELIEF close behind.\nShot 1: over his shoulder, pushing in; he jams the dark iron service key into the hand-crank and throws his weight against the jammed train while she points to the broken chain; <key scraping steel, strained gear creak, his breath>.\nShot 2: cut to a tight hand close-up; the crank kicks backward, the key cuts across his left palm without gore and rings onto stone; <metal kick, key clattering, muffled boat horn>.\nShot 3: cut low and wide; he loses balance, she catches him under both shoulders, wraps his palm and returns the key to his belt while he stares at the frozen wheel; <boots sliding, cloth tearing, alarm bell continuing>.",
-      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and brown canvas tool roll.",
+      "beat": "He forces the hand-crank and it cuts him. She gives him back his key.",
+      "duration": 6,
+      "prompt": "Use @Image 1 as the first frame. Low in the cramped machinery room THE KEEPER bends over the manual hand-crank, the parted chain hanging overhead, THE RELIEF close behind, the dark iron key fitted in the crank, one motionless bar of lamplight falling down the open stairwell onto the wall.\nShot 1: over his shoulder, pushing in; he throws his weight against the crank and the jammed train does not give; <key scraping steel, strained gear creak, his breath>.\nShot 2: cut to a tight hand close-up; the crank kicks backward, the key cuts across his left palm without gore and rings onto stone; <metal kick, key clattering>.\nShot 3: cut low and wide; she kneels, picks up the fallen key and puts it back in his right hand; at the end he holds the key and the bar of light has not moved; <iron lifted off stone, alarm bell continuing>.",
+      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and worn canvas tool roll.",
       "cast": ["keeper", "relief"],
       "ratio": "adaptive",
       "seed": 8207,
@@ -134,14 +140,16 @@
         {
           "role": "first_frame",
           "type": "image",
-          "url": "./stills-v2/s07-hand-crank-fails-privacy-v2.png"
+          "url": "./stills/s07-hand-crank-fails.png"
         }
       ]
     },
     {
       "id": "s08-motor-needs-key",
-      "prompt": "The opening frame matches the provided keyframe: THE RELIEF hauls the same compact dark motor case up the tight spiral stair while THE KEEPER waits above with his left palm wrapped and the dark iron key on his belt.\nShot 1: fast upward tilt with her climb; she drops the case beside the stopped drive, snaps both latches and lifts out the compact service motor; <boots striking iron, case thump, two latch clicks>.\nShot 2: cut overhead; she bolts the motor to the service shaft and switches it on, but the lens remains locked to the broken weight train; <bolts turning, electric motor whine, locked gear chatter>.\nShot 3: cut to a hard-lit close; a dark iron clutch cover refuses to open, so she stops the motor, turns to the keeper and extends her empty hand toward the key on his belt; <motor falling silent, locked metal knock, second distant horn>.",
-      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and brown canvas tool roll.",
+      "beat": "Her motor runs but the light does not move. She needs his key, and asks for it.",
+      "duration": 8,
+      "prompt": "Use @Image 1 as the first frame. THE RELIEF hauls the same compact dark motor case up the tight spiral stair; THE KEEPER waits above, left palm wrapped in cloth, the dark iron key on his belt.\nShot 1: fast upward tilt with her climb; she sets the case beside the stopped drive and lifts out a compact battery motor; <boots striking iron, case thump>.\nShot 2: cut overhead; she bolts the motor to the service shaft and switches it on; the motor spins but the bar of lamplight on the wall stays perfectly still; <bolts turning, electric motor whine, locked gear chatter>.\nShot 3: cut to a hard-lit close; she pulls at a locked iron clutch cover with one large empty keyhole, stops the motor, turns and holds out her open hand; at the end her hand is empty and the key is still on his belt; <locked metal knock, motor falling silent, wind>.",
+      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and worn canvas tool roll.",
       "cast": ["keeper", "relief"],
       "ratio": "adaptive",
       "seed": 8208,
@@ -150,14 +158,16 @@
         {
           "role": "first_frame",
           "type": "image",
-          "url": "./stills-v2/s08-motor-needs-key-privacy-v3.png"
+          "url": "./stills/s08-motor-needs-key.png"
         }
       ]
     },
     {
       "id": "s09-trust-turns-light",
-      "prompt": "The opening frame matches the provided keyframe: close two-shot over the exposed service shaft, THE RELIEF holds one open palm between them, THE KEEPER grips the dark iron key, and the motor is already mounted.\nShot 1: completely locked hand close; after the second horn he looks from the frozen beam to her palm, unclips the key and places it there; <muffled horn, belt clip, one metal chime>.\nShot 2: cut low along the drive; he points out the concealed release, she unlocks the clutch while he holds the broken weight train clear, then she couples the motor; <key turning, clutch clack, coupling lock>.\nShot 3: crane upward through the stairwell as she starts the motor; the flywheel and Fresnel lens turn, and pale bars travel across both faces for the first time; <motor rising, gears catching cleanly, glass resonance, storm wind>.",
-      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and brown canvas tool roll.",
+      "beat": "The horn again. He puts the key in her hand, and the light begins to move.",
+      "duration": 12,
+      "prompt": "Use @Image 1 as the first frame. Close on hands over the exposed service shaft: THE KEEPER's right fist closed around the dark iron key at his belt, THE RELIEF's empty open palm waiting beside it, one motionless bar of lamplight on the wall behind.\nShot 1: locked on the hands; the horn sounds a second time; his fist tightens, then opens; he unclips the key and lays it in her palm; at the end only she holds the key; <one long muffled horn, belt clip, one metal chime>.\nShot 2: cut low along the drive; he guides her hand to the locked clutch cover, she turns the key and it opens, he hauls the broken chain clear and the motor takes the shaft; <key turning, clutch clack, motor rising>.\nShot 3: cut wide up the stairwell; the bar of lamplight starts to move, sweeps across both upturned faces and climbs out of frame; <gears catching cleanly, glass resonance>.",
+      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and worn canvas tool roll.",
       "cast": ["keeper", "relief"],
       "ratio": "adaptive",
       "seed": 8209,
@@ -166,13 +176,15 @@
         {
           "role": "first_frame",
           "type": "image",
-          "url": "./stills-v2/s09-trust-turns-light-privacy-v2.png"
+          "url": "./stills/s09-trust-turns-light.png"
         }
       ]
     },
     {
       "id": "s10-safe-water",
-      "prompt": "The opening frame matches the provided keyframe: a high almost-square sea wide joins distant lighthouse, working boat and black open channel with one pale beam while white reef breaks on the opposite side.\nShot 1: descend toward the wheelhouse as the restored beam completes one sweep, revealing the clean open-water side beyond the last breaker; <wind, steady diesel, one answering horn>.\nShot 2: cut tight through wet glass; the anonymous skipper turns the working wheel hand over hand and the bow responds immediately toward the revealed channel; <wheel chain racing, engine note climbing>.\nShot 3: cut to a stern pullback; the boat clears the last white breaker under its own power, its wake straightens into black deep water and the reef falls behind as the beam circles again; <hull cutting clean water, surf receding>.",
+      "beat": "The beam finds the channel. The boat turns itself clear and answers.",
+      "duration": 6,
+      "prompt": "Use @Image 1 as the first frame. A high sea wide holds the distant lighthouse, the working boat and black open water in one frame, one pale beam crossing toward them, white reef breaking on the opposite side.\nShot 1: descend toward the wheelhouse as the beam completes one sweep and shows clean black water beyond the last breaker; <wind, steady diesel>.\nShot 2: cut tight through wet glass; the anonymous skipper turns the wheel hand over hand and the bow answers at once; <wheel chain racing, engine note climbing>.\nShot 3: cut to a stern pullback; the boat clears the last white breaker under its own power and its wake straightens into deep water; <one answering horn, hull cutting clean water, surf receding>.",
       "ratio": "adaptive",
       "seed": 8210,
       "transition": 0.4,
@@ -180,14 +192,16 @@
         {
           "role": "first_frame",
           "type": "image",
-          "url": "./stills-v2/s10-safe-water.png"
+          "url": "./stills/s10-safe-water.png"
         }
       ]
     },
     {
       "id": "s11-duty-handed-over",
-      "prompt": "The opening frame matches the provided keyframe: at silver dawn, two enamel mugs touch beside a blank closed logbook, THE KEEPER's bandaged hand and dark iron service key on one side, THE RELIEF opposite.\nShot 1: locked still-life close; his good hand pushes the key across worn wood and her hand closes around it beside the joined mugs; <ceramic set down, iron sliding on wood>.\nShot 2: cut to a hard white doorway medium; he lifts his dark suitcase and steps into wet clear air while she remains inside holding the key; <door hinge, gulls returning, light wind>.\nShot 3: cut to a long exterior compressed under the tower; he walks down the path, pauses at the bend and looks back once at the lens still turning on the emergency motor; <boots on gravel, distant surf, steady mechanism>.",
-      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and brown canvas tool roll.",
+      "beat": "She returns the key. He slides it back to her, and this time offers his hand.",
+      "duration": 9,
+      "prompt": "Use @Image 1 as the first frame. At silver dawn two enamel mugs touch on the worn table; THE RELIEF has just set the dark iron key down in front of THE KEEPER's bandaged left hand, returning it.\nShot 1: locked still-life close; her hand draws back; his good right hand covers the key, then slides it across the wood to her and her fingers close on it; at the end only she holds the key; <iron sliding on wood, gulls returning>.\nShot 2: cut to a hard white doorway medium; he sets his dark suitcase down, offers her his right hand and she takes it; <door hinge, suitcase on stone, light wind>.\nShot 3: cut to a long exterior compressed under the tower; he walks down the path, pauses at the bend and looks back once at the turning lens; <boots on gravel, distant surf, steady mechanism>.",
+      "castPrompt": "THE KEEPER is a lean weathered man in his late sixties with grey stubble, near-black wool coat, thick dark scarf and black boots. THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and worn canvas tool roll.",
       "cast": ["keeper", "relief"],
       "ratio": "adaptive",
       "seed": 8211,
@@ -196,14 +210,16 @@
         {
           "role": "first_frame",
           "type": "image",
-          "url": "./stills-v2/s11-duty-handed-over-privacy-v2.png"
+          "url": "./stills/s11-duty-handed-over.png"
         }
       ]
     },
     {
       "id": "s12-next-watch",
-      "prompt": "The opening frame matches the provided keyframe: at the next ink dusk, THE RELIEF stands in the windowless machinery room behind a repaired clockwork drive with one clean chain link visible, while the dark iron key and grey meter share the narrow foreground ledge.\nShot 1: macro on the repaired link moving through the guard; she clamps the meter to the housing, sees its blank needle settle evenly and removes the probe; <even clockwork, meter clamp click, chain running cleanly>.\nShot 2: cut upstairs into the single dark lamp room; in a hard-lit medium profile she winds with the dark iron key, stops with one hand on the housing, listens to the rhythm exactly once and starts the lamp; <ratchet, exact tick, ignition thump>.\nShot 3: cut outside to an almost-square aerial pulling away; the pale beam carves a full plane through salt haze and reaches a very distant anonymous vessel, the relief small behind the glass; <steady wind, gentle surf, deep mechanical turn>.",
-      "castPrompt": "THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and brown canvas tool roll.",
+      "beat": "Her meter, his listening. Key and meter share the ledge as the beam reaches a stranger.",
+      "duration": 11,
+      "prompt": "Use @Image 1 as the first frame. At the next ink dusk THE RELIEF stands alone in the windowless machinery room, the dark iron key fitted in the repaired drive, her grey meter clamped to its housing.\nShot 1: macro along the guard; one clean new chain link climbs through frame, the meter's blank needle settles dead steady and she unclamps it; <chain running cleanly, clamp click>.\nShot 2: cut to a hard-lit medium profile; she winds one turn with the key, stops, and leans in to listen exactly as the keeper did; <ratchet, one held breath, exact even tick>.\nShot 3: cut to the lamp-room window ledge, camera locked; she sets the key down beside the grey meter, turns and lights the lamp, small against the glass; the beam swings out over the dark sea and passes across one distant vessel; at the end key and meter stay sharp in the foreground as the beam keeps turning; <iron on stone, ignition thump, deep mechanical turn, gentle surf>.",
+      "castPrompt": "THE RELIEF is a woman in her early thirties with cropped dark curls, pale slick oilskin, black sweater and worn canvas tool roll.",
       "cast": ["relief"],
       "ratio": "adaptive",
       "seed": 8212,
@@ -212,7 +228,7 @@
         {
           "role": "first_frame",
           "type": "image",
-          "url": "./stills-v2/s12-next-watch-privacy-v2.png"
+          "url": "./stills/s12-next-watch.png"
         }
       ]
     }

@@ -23,7 +23,7 @@ is four generations rather than fifteen. Do not force a fixed shot length.
 Every generation costs money, so the story must be proven on paper before any
 spend. The documents are a cost ladder of their own: cheap decisions lock
 before expensive ones. Public example: `films/lighthouse/` (a 2.0 film, 12
-generations at 8s).
+generations of 6 to 12 seconds).
 
 ```text
 Storycraft progress:
@@ -34,7 +34,7 @@ Storycraft progress:
 - [ ] treatment.md   (the story in present-tense prose)
 - [ ] style-bible.md (look, tone, character/prop blocks, secrets)
 - [ ] beat-sheet.md  (one row per generation: a beat on 2.0, an act on 2.5)
-- [ ] screenplay.md  (optional: read the story whole)
+- [ ] screenplay.fountain  (optional: read the story whole)
 - [ ] shot-list.md   (per-shot staging spec)
 - [ ] Hand to seedance to assemble the JSON
 ```

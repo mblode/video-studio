@@ -43,30 +43,23 @@ span is a decision you have deferred to the model. Short 2.0 clips can use bare
 `Beat N:` numbering, since one beat fills the clip and there is nothing to
 schedule.
 
-A real 8s entry (`films/lighthouse/`, s09), in the bare-beat form:
+The worked 2.0 film splits this in two. Camera, action and sound live in the
+prompt in `films/lighthouse/shots.json`, and object positions live in one table in
+its style bible. Its shot list keeps only what those cannot say, so nothing is
+written twice:
 
 ```
-## s09 · `s09-trust-turns-light` · 8s · KEYFRAME
+## s09 · `s09-trust-turns-light` · 12s · KEYFRAME
 
-Refs: s09-trust-turns-light (first_frame). Close two-shot over the exposed
-service shaft; the relief holds one open palm between them, the keeper grips the
-dark iron key, the motor is already mounted.
-Beat 1: locked hand close. After the second horn he looks from the frozen beam
-to her palm, unclips the key and places it there.
-Beat 2: cut low along the drive. He points out the concealed release; she
-unlocks the clutch while he holds the broken weight train clear, then couples
-the motor.
-Beat 3: crane up through the stairwell as she starts it. The flywheel and
-Fresnel lens turn, and pale bars cross both faces for the first time.
-Audio: muffled horn, belt clip, one metal chime, clutch clack, motor rising,
-gears catching, glass resonance.
-Continuity: first shared action; key ownership changes during the shot. Pays off
-the opposite methods established in s03 and the exposed solution in s08.
+- **Must read:** he decides. The hand opens before anything else happens
+- **Reject if:** the key is offered from the first frame, there are two keys, the
+  light moves before the clutch opens, or the hesitation is lost
+- **Buy this one first.** If the choice does not land, no other shot can save it
 ```
 
-The Continuity line is doing real work: it records the climax's relationship
-turn, the hero-prop handover, and the exact earlier setups this paid generation
-must resolve.
+"Reject if" does real work: it is the checklist whoever reviews the paid take
+uses, written before anyone is attached to the footage. Do this once the JSON
+exists. Before that, or for a dense act, write the full entry.
 
 The same climax as a 30s act, where the entry is the timestamp plan:
 
@@ -76,13 +69,13 @@ The same climax as a 30s act, where the entry is the timestamp plan:
 Refs: keeper (reference_image 1), relief (reference_image 2), service-shaft
 plate (reference_image 3), lamp-room plate (reference_image 4).
 0-6s: wide from the stairwell head, pushing in. The motor sits half-mounted on
-the exposed drive; the clutch is locked and the beam is frozen inland.
-7-12s: cut to a close two-shot. He looks from the dead beam to her open palm
+the exposed drive; the clutch is locked and the beam is stopped, aimed inland.
+7-12s: cut to a close two-shot. He looks from the unmoving light to her open palm
 and does not move; the second horn sounds under it.
 13-18s: cut tight to the hands. He unclips the dark iron key and places it in
 her palm, and the key changes owner on camera.
-19-24s: cut low along the drive, tracking. She unlocks the concealed release
-while he holds the broken weight train clear, then couples the motor.
+19-24s: cut low along the drive, tracking. He guides her
+hand to the clutch, she unlocks it, and he hauls the broken chain clear.
 25-30s: crane up through the stairwell as she starts it. The flywheel and the
 Fresnel lens turn, and pale bars cross both faces for the first time.
 Audio: muffled horn, belt clip, one metal chime, clutch clack, motor rising,
@@ -124,7 +117,7 @@ different stories.
   who steps toward it, where a character looks.
 - **Matched-pair mirroring.** When two shots are meant to rhyme, give them the
   same blocking and note the mirror in Continuity. The lighthouse film rhymes
-  s07 and s11: the same boat and reef geography changes from danger to clear
+  s06 and s10: the same boat and reef geography changes from danger to clear
   water, so the corrected course reads before the audience has to reason it
   out.
 - **Emotional timing.** Build in the beat before the reaction. Stage the
